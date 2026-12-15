@@ -17,6 +17,12 @@ def create_app():
     cors.init_app(app, origins=origins)
     socketio.init_app(app, cors_allowed_origins=origins, async_mode="threading")
 
+    # Uvoz modela da bi Alembic video sve tabele
+    import backend.infra.persistence.models
+    from backend.infra.persistence.seeds import register_seed_command
+
+    register_seed_command(app)
+
     # Nove blueprint-ove registrovati ovde.
     app.register_blueprint(api)
 
