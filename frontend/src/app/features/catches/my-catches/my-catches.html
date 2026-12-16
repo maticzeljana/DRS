@@ -1,13 +1,14 @@
 <section class="card">
   <h2>Moji ulovi</h2>
 
-  @if (error(); as msg) {
-    <p class="err">{{ msg }}</p>
-  }
-
   @if (loading()) {
     <p>Učitavanje…</p>
+  } @else if (loadFailed()) {
+    <p class="err">{{ error() }}</p>
   } @else {
+    @if (error(); as msg) {
+      <p class="err">{{ msg }}</p>
+    }
     <table>
       <thead>
         <tr><th>Datum</th><th>Vrsta</th><th>Težina</th><th>Dužina</th><th></th></tr>

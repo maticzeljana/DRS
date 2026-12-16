@@ -1,6 +1,10 @@
 <section class="card">
   <h2>{{ catchId !== null ? 'Izmena ulova' : 'Novi ulov' }}</h2>
 
+  @if (loading()) {
+    <p>Učitavanje ulova…</p>
+  }
+
   <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
     <label>
       Vrsta ribe
@@ -41,7 +45,7 @@
     }
 
     <div class="actions">
-      <button type="submit" [disabled]="saving()">Sačuvaj</button>
+      <button type="submit" [disabled]="saving() || locked()">Sačuvaj</button>
       <a routerLink="/catches/mine">Otkaži</a>
     </div>
   </form>

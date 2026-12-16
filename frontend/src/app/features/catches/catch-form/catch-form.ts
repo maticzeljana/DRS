@@ -26,6 +26,10 @@ export class CatchForm implements OnInit {
   protected readonly today = new Date().toISOString().slice(0, 10);
   protected readonly saving = signal(false);
   protected readonly serverError = signal<string | null>(null);
+  /** true dok se postojeći ulov učitava (samo kod izmene). */
+  protected readonly loading = signal(false);
+  /** true dok forma ne sme da se šalje: ulov se učitava ili učitavanje nije uspelo. */
+  protected readonly locked = signal(false);
 
   protected catchId: number | null = null;
   protected locationId: number | null = null;
@@ -41,12 +45,23 @@ export class CatchForm implements OnInit {
     const params = this.route.snapshot.paramMap;
     if (params.has('id')) {
       this.catchId = Number(params.get('id'));
+      // Forma je zaključana dok ulov ne stigne, da odgovor ne prepiše ono što korisnik unese
+      this.loading.set(true);
+      this.locked.set(true);
+      this.form.disable();
       this.catches.get(this.catchId).subscribe({
         next: (c) => {
           this.locationId = c.location_id;
           this.form.patchValue(c);
+          this.form.enable();
+          this.loading.set(false);
+          this.locked.set(false);
         },
-        error: (err) => this.serverError.set(apiErrorMessage(err, 'Ulov nije pronađen.')),
+        error: (err) => {
+          // Forma ostaje zaključana: nema šta da se menja ako ulov nije učitan
+          this.loading.set(false);
+          this.serverError.set(apiErrorMessage(err, 'Ulov nije pronađen.'));
+        },
       });
     } else {
       this.locationId = Number(params.get('locationId'));
@@ -60,7 +75,7 @@ export class CatchForm implements OnInit {
   }
 
   protected submit(): void {
-    if (this.form.invalid) {
+    if (this.locked() || this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }

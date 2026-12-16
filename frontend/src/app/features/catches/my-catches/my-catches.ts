@@ -19,6 +19,8 @@ export class MyCatches implements OnInit {
   protected readonly items = signal<Catch[]>([]);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
+  /** true ako sama lista nije učitana; tada ne prikazujemo tabelu ni „nemaš ulova“. */
+  protected readonly loadFailed = signal(false);
 
   ngOnInit(): void {
     this.catches.mine().subscribe({
@@ -28,6 +30,7 @@ export class MyCatches implements OnInit {
       },
       error: (err) => {
         this.error.set(apiErrorMessage(err, 'Učitavanje nije uspelo.'));
+        this.loadFailed.set(true);
         this.loading.set(false);
       },
     });
