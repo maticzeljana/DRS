@@ -64,7 +64,7 @@ def test_coordinate_limits_are_allowed():
     assert data["latitude"] == -90.0 and data["longitude"] == 180.0
 
 
-@pytest.mark.parametrize("value", ["abc", None, True])
+@pytest.mark.parametrize("value", ["abc", "45", None, True])
 def test_coordinates_must_be_numbers(value):
     assert "latitude" in errors_for(latitude=value)
 

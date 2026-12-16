@@ -85,6 +85,16 @@ def test_create_non_json_body_is_400(client, auth):
     assert client.post(URL, data="nije json", headers=auth).status_code in (400, 415)
 
 
+def test_create_json_null_body_is_400(client, auth, monkeypatch):
+    create = MagicMock()
+    monkeypatch.setattr(location_service, "create", create)
+    res = client.post(
+        URL, data="null", content_type="application/json", headers=auth
+    )
+    assert res.status_code == 400
+    create.assert_not_called()
+
+
 def test_create_forbidden_for_non_author(client, auth, monkeypatch):
     monkeypatch.setattr(
         location_service, "create", MagicMock(side_effect=PermissionDeniedError("Samo autori."))
