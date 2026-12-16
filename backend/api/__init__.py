@@ -3,6 +3,7 @@ from flask import Blueprint
 from backend.infra.media import ImageUploadError, ImageValidationError
 
 from .auth import auth_bp
+from .catches import catches_bp
 from .errors import register_error_handlers
 
 api = Blueprint("api", __name__, url_prefix="/api")
@@ -13,6 +14,10 @@ def health():
     return {"status": "ok"}
 
 
+api.register_blueprint(catches_bp)
+api.register_blueprint(auth_bp)
+
+
 @api.errorhandler(ImageValidationError)
 def handle_image_validation(e):
     return {"error": str(e)}, 400
@@ -21,6 +26,3 @@ def handle_image_validation(e):
 @api.errorhandler(ImageUploadError)
 def handle_image_upload(e):
     return {"error": str(e)}, 502
-
-# Nove blueprint-ove registrovati ovde, po jedna linija.
-api.register_blueprint(auth_bp)
