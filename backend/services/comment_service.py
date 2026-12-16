@@ -38,12 +38,19 @@ def _with_author_name(comment: Comment) -> Comment:
 
 
 def list_for_location(location_id: int) -> list[Comment]:
-    comments = (
-        Comment.query.filter_by(location_id=location_id)
+    # Jedan upit sa JOIN-om na users, umesto posebnog upita za svakog autora (N+1)
+    rows = (
+        db.session.query(Comment, User.first_name, User.last_name)
+        .outerjoin(User, User.id == Comment.user_id)
+        .filter(Comment.location_id == location_id)
         .order_by(Comment.created_at.desc(), Comment.id.desc())
         .all()
     )
-    return [_with_author_name(c) for c in comments]
+    comments = []
+    for comment, first_name, last_name in rows:
+        comment.author_name = f"{first_name} {last_name}" if first_name else "Nepoznat korisnik"
+        comments.append(comment)
+    return comments
 
 
 def create(user_id: int, location_id: int, data: dict, image_url: str | None = None) -> Comment:
