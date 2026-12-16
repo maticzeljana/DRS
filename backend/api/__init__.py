@@ -10,6 +10,12 @@ def health():
     return {"status": "ok"}
 
 
+# Blueprint-ovi članica (svaka dodaje jednu liniju)
+from backend.api.catches import catches_bp  # noqa: E402
+
+api.register_blueprint(catches_bp)
+
+
 @api.errorhandler(ImageValidationError)
 def handle_image_validation(e):
     return {"error": str(e)}, 400
