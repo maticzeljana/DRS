@@ -1,0 +1,84 @@
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+
+import { CatchInput } from '../catch.model';
+import { CatchService } from '../catch.service';
+import { apiErrorMessage, notInFuture } from '../catch-validators';
+
+/**
+ * Jedna forma za oba slučaja:
+ *   /catches/new/:locationId  -> unos novog ulova
+ *   /catches/:id/edit         -> izmena postojećeg
+ */
+@Component({
+  selector: 'app-catch-form',
+  imports: [ReactiveFormsModule, RouterLink],
+  templateUrl: './catch-form.html',
+  styleUrl: '../catches.css',
+})
+export class CatchForm implements OnInit {
+  private readonly fb = inject(FormBuilder);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly catches = inject(CatchService);
+
+  protected readonly today = new Date().toISOString().slice(0, 10);
+  protected readonly saving = signal(false);
+  protected readonly serverError = signal<string | null>(null);
+
+  protected catchId: number | null = null;
+  protected locationId: number | null = null;
+
+  protected readonly form = this.fb.nonNullable.group({
+    species: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(80)]],
+    weight_kg: [null as number | null, [Validators.required, Validators.min(0.01), Validators.max(500)]],
+    length_cm: [null as number | null, [Validators.required, Validators.min(0.1), Validators.max(1000)]],
+    caught_on: [this.today, [Validators.required, notInFuture]],
+  });
+
+  ngOnInit(): void {
+    const params = this.route.snapshot.paramMap;
+    if (params.has('id')) {
+      this.catchId = Number(params.get('id'));
+      this.catches.get(this.catchId).subscribe({
+        next: (c) => {
+          this.locationId = c.location_id;
+          this.form.patchValue(c);
+        },
+        error: (err) => this.serverError.set(apiErrorMessage(err, 'Ulov nije pronađen.')),
+      });
+    } else {
+      this.locationId = Number(params.get('locationId'));
+    }
+  }
+
+  /** true ako polje treba da prikaže grešku (korisnik ga je dirao ili je kliknuo Sačuvaj). */
+  protected invalid(name: keyof typeof this.form.controls): boolean {
+    const c = this.form.controls[name];
+    return c.invalid && (c.touched || c.dirty);
+  }
+
+  protected submit(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    this.saving.set(true);
+    this.serverError.set(null);
+
+    const data = this.form.getRawValue() as CatchInput;
+    const request =
+      this.catchId !== null
+        ? this.catches.update(this.catchId, data)
+        : this.catches.create(this.locationId!, data);
+
+    request.subscribe({
+      next: () => this.router.navigate(['/catches/mine']),
+      error: (err) => {
+        this.serverError.set(apiErrorMessage(err, 'Čuvanje nije uspelo.'));
+        this.saving.set(false);
+      },
+    });
+  }
+}
