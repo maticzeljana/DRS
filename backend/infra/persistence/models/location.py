@@ -33,6 +33,9 @@ class Location(db.Model):
     image_url = db.Column(db.String(500), nullable=True)
     tags = db.Column(db.JSON, nullable=False, default=list)
 
+     # Autor lokacije (za prikaz imena). Ne menja bazu, pa ne treba migracija.
+    author = db.relationship("User", lazy="joined")
+
     @validates("difficulty")
     def _validate_difficulty(self, _key, value):
         return Difficulty(value).value

@@ -1,6 +1,7 @@
 import pytest
+from marshmallow import ValidationError
 
-from backend.services.location_service import InvalidLocationData, validate_location_data
+from backend.api.locations.schemas import location_in
 
 
 def valid_data(**changes):
@@ -24,19 +25,19 @@ def valid_data(**changes):
 
 
 def errors_for(**changes):
-    with pytest.raises(InvalidLocationData) as exc:
-        validate_location_data(valid_data(**changes))
-    return exc.value.errors
+    with pytest.raises(ValidationError) as exc:
+        location_in.load(valid_data(**changes))
+    return exc.value.messages
 
 
 def test_valid_data_passes():
-    assert validate_location_data(valid_data())["name"] == "Dunav kod Novog Sada"
+    assert location_in.load(valid_data())["name"] == "Dunav kod Novog Sada"
 
 
 def test_tags_are_optional():
     data = valid_data()
     del data["tags"]
-    assert validate_location_data(data)["tags"] == []
+    assert location_in.load(data)["tags"] == []
 
 
 @pytest.mark.parametrize("lat", [-90.1, 90.1, 95])
@@ -50,7 +51,7 @@ def test_longitude_out_of_range(lng):
 
 
 def test_coordinate_limits_are_allowed():
-    cleaned = validate_location_data(valid_data(latitude=-90, longitude=180))
+    cleaned = location_in.load(valid_data(latitude=-90, longitude=180))
     assert cleaned["latitude"] == -90.0 and cleaned["longitude"] == 180.0
 
 
@@ -86,8 +87,8 @@ def test_unknown_tag():
 
 
 def test_body_must_be_object():
-    with pytest.raises(InvalidLocationData):
-        validate_location_data(None)
+    with pytest.raises(ValidationError):
+        location_in.load(None)
 
 
 def test_all_errors_reported_together():
