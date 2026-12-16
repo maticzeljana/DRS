@@ -32,6 +32,5 @@ class CatchOutSchema(Schema):
 
 
 catch_in = CatchInSchema()
-catch_in_partial = CatchInSchema(partial=True)
 catch_out = CatchOutSchema()
 catches_out = CatchOutSchema(many=True)

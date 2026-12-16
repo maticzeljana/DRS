@@ -5,7 +5,7 @@ from marshmallow import ValidationError
 from backend.services import catch_service
 from backend.services.catch_service import CatchNotFound, LocationNotFound, NotCatchOwner
 
-from .schemas import catch_in, catch_in_partial, catch_out, catches_out
+from .schemas import catch_in, catch_out, catches_out
 
 catches_bp = Blueprint("catches", __name__)
 
@@ -73,7 +73,8 @@ def get_catch(catch_id: int):
 @catches_bp.put("/catches/<int:catch_id>")
 @jwt_required()
 def update_catch(catch_id: int):
-    data = catch_in_partial.load(request.get_json(silent=True) or {})
+    # PUT menja ceo zapis, pa su sva polja obavezna (isto kao pri unosu)
+    data = catch_in.load(request.get_json(silent=True) or {})
     catch = catch_service.update(catch_id, _current_user_id(), data)
     return catch_out.dump(catch)
 

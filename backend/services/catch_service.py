@@ -1,5 +1,5 @@
 """Poslovna logika dnevnika ulova. Ne zna ništa o HTTP-u."""
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import text
 
 from backend.bootstrap.extensions import db
 from backend.infra.persistence.models.catch import Catch
@@ -15,6 +15,13 @@ class NotCatchOwner(Exception):
 
 class LocationNotFound(Exception):
     pass
+
+
+def _location_exists(location_id: int) -> bool:
+    # Proverava tabelu locations direktno, bez uvoza Jovaninog modela (dogovor tima)
+    return db.session.execute(
+        text("SELECT 1 FROM locations WHERE id = :id"), {"id": location_id}
+    ).first() is not None
 
 
 def list_for_location(location_id: int) -> list[Catch]:
@@ -42,15 +49,14 @@ def list_for_user(user_id: int) -> list[Catch]:
     )
 
 
-def create(user_id: int, location_id: int, data: dict) -> Catch:
-    catch = Catch(user_id=user_id, location_id=location_id, **data)
+def create(user_id: int, location_id: int, data: dict, image_url: str | None = None) -> Catch:
+    # Lokaciju proveravamo eksplicitno, pre upisa. Ostale greške baze (npr. FK ka
+    # users) ne prevodimo u 404, nego ih puštamo da se vide kao prave greške.
+    if not _location_exists(location_id):
+        raise LocationNotFound()
+    catch = Catch(user_id=user_id, location_id=location_id, image_url=image_url, **data)
     db.session.add(catch)
-    try:
-        db.session.commit()
-    except IntegrityError:
-        # FK ka locations.id nije zadovoljen -> lokacija ne postoji
-        db.session.rollback()
-        raise LocationNotFound() from None
+    db.session.commit()
     return catch
 
 
