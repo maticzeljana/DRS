@@ -25,6 +25,9 @@ export class CommentSection {
 
   protected readonly items = signal<Comment[]>([]);
   protected readonly error = signal<string | null>(null);
+  /** null dok se učitava, true kad je lista stigla, false ako učitavanje nije uspelo. */
+  protected readonly loaded = signal<boolean | null>(null);
+  protected readonly loadError = signal<string | null>(null);
   protected readonly sending = signal(false);
   protected readonly myId = currentUserId();
 
@@ -38,9 +41,16 @@ export class CommentSection {
   }
 
   private load(locationId: number): void {
+    this.loaded.set(null);
     this.comments.listForLocation(locationId).subscribe({
-      next: (list) => this.items.set(list),
-      error: (err) => this.error.set(err?.error?.error ?? 'Komentari nisu dostupni.'),
+      next: (list) => {
+        this.items.set(list);
+        this.loaded.set(true);
+      },
+      error: (err) => {
+        this.loadError.set(err?.error?.error ?? 'Komentari nisu dostupni.');
+        this.loaded.set(false);
+      },
     });
   }
 

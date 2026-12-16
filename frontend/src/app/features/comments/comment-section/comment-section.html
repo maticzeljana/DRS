@@ -24,24 +24,30 @@
     <div><button type="submit" [disabled]="sending()">Pošalji komentar</button></div>
   </form>
 
-  <ul class="list">
-    @for (c of items(); track c.id) {
-      <li>
-        <div class="meta">
-          <strong>{{ c.author_name }}</strong>
-          <span>{{ c.created_at | date: 'dd.MM.yyyy. HH:mm' }}</span>
-          @if (c.user_id === myId) {
-            <button type="button" class="danger" (click)="remove(c)">Obriši</button>
+  @if (loaded() === null) {
+    <p>Učitavanje komentara…</p>
+  } @else if (loaded() === false) {
+    <p class="err">{{ loadError() }}</p>
+  } @else {
+    <ul class="list">
+      @for (c of items(); track c.id) {
+        <li>
+          <div class="meta">
+            <strong>{{ c.author_name }}</strong>
+            <span>{{ c.created_at | date: 'dd.MM.yyyy. HH:mm' }}</span>
+            @if (c.user_id === myId) {
+              <button type="button" class="danger" (click)="remove(c)">Obriši</button>
+            }
+          </div>
+          <h4>{{ c.title }}</h4>
+          <p>{{ c.text }}</p>
+          @if (c.image_url) {
+            <img [src]="c.image_url" alt="Slika uz komentar" />
           }
-        </div>
-        <h4>{{ c.title }}</h4>
-        <p>{{ c.text }}</p>
-        @if (c.image_url) {
-          <img [src]="c.image_url" alt="Slika uz komentar" />
-        }
-      </li>
-    } @empty {
-      <li class="empty">Još nema komentara. Budi prva/prvi!</li>
-    }
-  </ul>
+        </li>
+      } @empty {
+        <li class="empty">Još nema komentara. Budi prva/prvi!</li>
+      }
+    </ul>
+  }
 </section>
