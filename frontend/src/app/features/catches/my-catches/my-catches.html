@@ -1,0 +1,34 @@
+<section class="card">
+  <h2>Moji ulovi</h2>
+
+  @if (loading()) {
+    <p>Učitavanje…</p>
+  } @else if (loadFailed()) {
+    <p class="err">{{ error() }}</p>
+  } @else {
+    @if (error(); as msg) {
+      <p class="err">{{ msg }}</p>
+    }
+    <table>
+      <thead>
+        <tr><th>Datum</th><th>Vrsta</th><th>Težina</th><th>Dužina</th><th></th></tr>
+      </thead>
+      <tbody>
+        @for (c of items(); track c.id) {
+          <tr>
+            <td>{{ c.caught_on | date: 'dd.MM.yyyy.' }}</td>
+            <td>{{ c.species }}</td>
+            <td>{{ c.weight_kg | number: '1.1-2' }} kg</td>
+            <td>{{ c.length_cm | number: '1.0-1' }} cm</td>
+            <td class="row-actions">
+              <a [routerLink]="['/catches', c.id, 'edit']">Izmeni</a>
+              <button type="button" class="danger" (click)="remove(c)">Obriši</button>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="5">Još nemaš zabeležen nijedan ulov.</td></tr>
+        }
+      </tbody>
+    </table>
+  }
+</section>
