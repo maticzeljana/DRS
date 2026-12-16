@@ -4,6 +4,7 @@ from backend.infra.media import ImageUploadError, ImageValidationError
 
 from .auth import auth_bp
 from .catches import catches_bp
+from .comments import comments_bp
 from .errors import register_error_handlers
 
 api = Blueprint("api", __name__, url_prefix="/api")
@@ -16,6 +17,7 @@ def health():
 
 api.register_blueprint(catches_bp)
 api.register_blueprint(auth_bp)
+api.register_blueprint(comments_bp)
 
 
 @api.errorhandler(ImageValidationError)
