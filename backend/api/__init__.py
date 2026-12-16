@@ -1,5 +1,7 @@
 from flask import Blueprint
 
+from backend.infra.media import ImageUploadError, ImageValidationError
+
 api = Blueprint("api", __name__, url_prefix="/api")
 
 
@@ -12,3 +14,13 @@ def health():
 from backend.api.catches import catches_bp  # noqa: E402
 
 api.register_blueprint(catches_bp)
+
+
+@api.errorhandler(ImageValidationError)
+def handle_image_validation(e):
+    return {"error": str(e)}, 400
+
+
+@api.errorhandler(ImageUploadError)
+def handle_image_upload(e):
+    return {"error": str(e)}, 502
