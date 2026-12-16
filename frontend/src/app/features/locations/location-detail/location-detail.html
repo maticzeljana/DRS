@@ -1,0 +1,45 @@
+<section class="page">
+  <a class="back" routerLink="/locations">← Sve lokacije</a>
+
+  @if (error(); as msg) {
+    <p class="err">{{ msg }}</p>
+  } @else if (location(); as l) {
+    <article class="detail">
+      @if (l.image_url) {
+        <img class="cover" [src]="l.image_url" [alt]="l.name" />
+      }
+      <div class="body">
+        <h2>{{ l.name }}</h2>
+        <p class="muted">Autor: {{ l.author_name }}</p>
+
+        <div class="badges">
+          <span class="badge">{{ l.water_type }}</span>
+          <span class="badge">{{ difficultyLabels[l.difficulty] }}</span>
+          @for (t of l.tags; track t) {
+            <span class="badge">{{ t }}</span>
+          }
+        </div>
+
+        <dl>
+          <dt>Ciljna riba</dt><dd>{{ l.target_fish.join(', ') }}</dd>
+          <dt>Preporučena sezona</dt><dd>{{ l.season }}</dd>
+          <dt>Doba dana</dt><dd>{{ l.time_of_day }}</dd>
+          <dt>Trajanje izleta</dt><dd>{{ l.duration }}</dd>
+          <dt>Broj ribolovaca</dt><dd>{{ l.anglers_count }}</dd>
+          <dt>Oprema i mamci</dt><dd>{{ l.equipment }}</dd>
+          <dt>Tehnika</dt><dd>{{ l.technique }}</dd>
+          <dt>Koordinate</dt><dd>{{ l.latitude }}, {{ l.longitude }}</dd>
+        </dl>
+
+        <!-- MESTO: ocena i omiljene (Jovana, korak 6) -->
+        <!-- MESTO: dugme za praćenje <app-follow-button> (Nina) -->
+        <!-- MESTO: <app-weather-panel> sa prognozom (Antonija) -->
+      </div>
+    </article>
+
+    <app-catch-list [locationId]="l.id" />
+    <app-comment-section [locationId]="l.id" />
+  } @else {
+    <p>Učitavanje…</p>
+  }
+</section>
