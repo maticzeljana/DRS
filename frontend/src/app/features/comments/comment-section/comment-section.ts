@@ -1,0 +1,79 @@
+import { DatePipe } from '@angular/common';
+import { Component, effect, inject, input, signal } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+
+import { Comment } from '../comment.model';
+import { CommentService } from '../comment.service';
+import { currentUserId } from '../dev/current-user'; // STUB(Željana)
+
+/**
+ * Komentari jedne lokacije: lista + forma za novi komentar.
+ * Jovana ga ubacuje na stranicu lokacije:
+ *   <app-comment-section [locationId]="location.id" />
+ */
+@Component({
+  selector: 'app-comment-section',
+  imports: [ReactiveFormsModule, DatePipe],
+  templateUrl: './comment-section.html',
+  styleUrl: './comment-section.css',
+})
+export class CommentSection {
+  private readonly fb = inject(FormBuilder);
+  private readonly comments = inject(CommentService);
+
+  readonly locationId = input.required<number>();
+
+  protected readonly items = signal<Comment[]>([]);
+  protected readonly error = signal<string | null>(null);
+  protected readonly sending = signal(false);
+  protected readonly myId = currentUserId();
+
+  protected readonly form = this.fb.nonNullable.group({
+    title: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(120)]],
+    text: ['', [Validators.required, Validators.maxLength(2000)]],
+  });
+
+  constructor() {
+    effect(() => this.load(this.locationId()));
+  }
+
+  private load(locationId: number): void {
+    this.comments.listForLocation(locationId).subscribe({
+      next: (list) => this.items.set(list),
+      error: (err) => this.error.set(err?.error?.error ?? 'Komentari nisu dostupni.'),
+    });
+  }
+
+  protected invalid(name: 'title' | 'text'): boolean {
+    const c = this.form.controls[name];
+    return c.invalid && (c.touched || c.dirty);
+  }
+
+  protected submit(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    this.sending.set(true);
+    this.error.set(null);
+    this.comments.create(this.locationId(), this.form.getRawValue()).subscribe({
+      next: (c) => {
+        this.items.update((list) => [c, ...list]);
+        this.form.reset();
+        this.sending.set(false);
+      },
+      error: (err) => {
+        this.error.set(err?.error?.error ?? 'Slanje komentara nije uspelo.');
+        this.sending.set(false);
+      },
+    });
+  }
+
+  protected remove(c: Comment): void {
+    if (!confirm(`Obrisati komentar „${c.title}“?`)) return;
+    this.comments.delete(c.id).subscribe({
+      next: () => this.items.update((list) => list.filter((x) => x.id !== c.id)),
+      error: (err) => this.error.set(err?.error?.error ?? 'Brisanje nije uspelo.'),
+    });
+  }
+}
