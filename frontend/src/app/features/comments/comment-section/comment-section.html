@@ -1,7 +1,7 @@
 <section class="card">
   <h3>Komentari ({{ items().length }})</h3>
 
-  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <form [formGroup]="form" (ngSubmit)="submit(fileInput)" novalidate>
     <label>
       Naslov
       <input formControlName="title" placeholder="npr. Odlično mesto za šarana" />
@@ -14,6 +14,14 @@
       <textarea formControlName="text" rows="3" placeholder="Podeli iskustvo sa ove lokacije"></textarea>
       @if (invalid('text')) {
         <small class="err">Unesi tekst komentara (najviše 2000 znakova).</small>
+      }
+    </label>
+
+    <label>
+      Slika ulova (opciono)
+      <input #fileInput type="file" accept="image/jpeg,image/png,image/webp" (change)="onImage($event)" />
+      @if (imageMsg(); as msg) {
+        <small class="err">{{ msg }}</small>
       }
     </label>
 

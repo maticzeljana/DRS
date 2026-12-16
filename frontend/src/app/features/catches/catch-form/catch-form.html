@@ -40,6 +40,18 @@
       }
     </label>
 
+    <label>
+      Slika ulova (opciono)
+      <input type="file" accept="image/jpeg,image/png,image/webp" [disabled]="locked()" (change)="onImage($event)" />
+      @if (imageMsg(); as msg) {
+        <small class="err">{{ msg }}</small>
+      }
+      @if (currentImageUrl(); as url) {
+        <img class="thumb-lg" [src]="url" alt="Trenutna slika ulova" />
+        <small>Nova slika zamenjuje trenutnu.</small>
+      }
+    </label>
+
     @if (serverError(); as msg) {
       <p class="err">{{ msg }}</p>
     }

@@ -4,6 +4,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { Comment } from '../comment.model';
 import { CommentService } from '../comment.service';
+import { imageError } from '../../catches/catch-validators';
 import { currentUserId } from '../dev/current-user'; // STUB(Željana)
 
 /**
@@ -30,6 +31,8 @@ export class CommentSection {
   protected readonly loadError = signal<string | null>(null);
   protected readonly sending = signal(false);
   protected readonly myId = currentUserId();
+  protected readonly image = signal<File | null>(null);
+  protected readonly imageMsg = signal<string | null>(null);
 
   protected readonly form = this.fb.nonNullable.group({
     title: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(120)]],
@@ -59,17 +62,25 @@ export class CommentSection {
     return c.invalid && (c.touched || c.dirty);
   }
 
-  protected submit(): void {
-    if (this.form.invalid) {
+  protected onImage(event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0] ?? null;
+    this.imageMsg.set(imageError(file));
+    this.image.set(this.imageMsg() ? null : file);
+  }
+
+  protected submit(fileInput: HTMLInputElement): void {
+    if (this.form.invalid || this.imageMsg()) {
       this.form.markAllAsTouched();
       return;
     }
     this.sending.set(true);
     this.error.set(null);
-    this.comments.create(this.locationId(), this.form.getRawValue()).subscribe({
+    this.comments.create(this.locationId(), this.form.getRawValue(), this.image()).subscribe({
       next: (c) => {
         this.items.update((list) => [c, ...list]);
         this.form.reset();
+        this.image.set(null);
+        fileInput.value = '';
         this.sending.set(false);
       },
       error: (err) => {

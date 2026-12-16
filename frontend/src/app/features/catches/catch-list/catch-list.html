@@ -18,18 +18,19 @@
 
     <table>
       <thead>
-        <tr><th>Datum</th><th>Vrsta</th><th>Težina</th><th>Dužina</th></tr>
+        <tr><th></th><th>Datum</th><th>Vrsta</th><th>Težina</th><th>Dužina</th></tr>
       </thead>
       <tbody>
         @for (c of d.items; track c.id) {
           <tr [class.is-record]="c.id === d.record?.id">
+            <td>@if (c.image_url) {<img class="thumb" [src]="c.image_url" alt="" />}</td>
             <td>{{ c.caught_on | date: 'dd.MM.yyyy.' }}</td>
             <td>{{ c.species }}</td>
             <td>{{ c.weight_kg | number: '1.1-2' }} kg</td>
             <td>{{ c.length_cm | number: '1.0-1' }} cm</td>
           </tr>
         } @empty {
-          <tr><td colspan="4">Na ovoj lokaciji još nema zabeleženih ulova.</td></tr>
+          <tr><td colspan="5">Na ovoj lokaciji još nema zabeleženih ulova.</td></tr>
         }
       </tbody>
     </table>

@@ -14,8 +14,12 @@ export class CommentService {
     return this.http.get<Comment[]>(`${this.api}/locations/${locationId}/comments`);
   }
 
-  create(locationId: number, data: CommentInput): Observable<Comment> {
-    return this.http.post<Comment>(`${this.api}/locations/${locationId}/comments`, data);
+  create(locationId: number, data: CommentInput, image?: File | null): Observable<Comment> {
+    const fd = new FormData();
+    fd.append('title', data.title);
+    fd.append('text', data.text);
+    if (image) fd.append('image', image);
+    return this.http.post<Comment>(`${this.api}/locations/${locationId}/comments`, fd);
   }
 
   delete(id: number): Observable<void> {

@@ -2,12 +2,20 @@ from flask import Blueprint, request
 from flask_jwt_extended import get_jwt_identity, jwt_required
 from marshmallow import ValidationError
 
+from backend.infra.media import save_image
 from backend.services import catch_service
 from backend.services.catch_service import CatchNotFound, LocationNotFound, NotCatchOwner
 
 from .schemas import catch_in, catch_out, catches_out
 
 catches_bp = Blueprint("catches", __name__)
+
+
+def _read_request() -> tuple[dict, object]:
+    """Prihvata JSON ili multipart/form-data (kada se šalje i slika u polju 'image')."""
+    if request.mimetype == "multipart/form-data":
+        return request.form.to_dict(), request.files.get("image")
+    return request.get_json(silent=True) or {}, None
 
 
 def _current_user_id() -> int:
@@ -51,8 +59,10 @@ def list_location_catches(location_id: int):
 @catches_bp.post("/locations/<int:location_id>/catches")
 @jwt_required()
 def create_catch(location_id: int):
-    data = catch_in.load(request.get_json(silent=True) or {})
-    catch = catch_service.create(_current_user_id(), location_id, data)
+    raw, image = _read_request()
+    data = catch_in.load(raw)
+    image_url = save_image(image, folder="catches") if image else None
+    catch = catch_service.create(_current_user_id(), location_id, data, image_url)
     return catch_out.dump(catch), 201
 
 
@@ -74,7 +84,11 @@ def get_catch(catch_id: int):
 @jwt_required()
 def update_catch(catch_id: int):
     # PUT menja ceo zapis, pa su sva polja obavezna (isto kao pri unosu)
-    data = catch_in.load(request.get_json(silent=True) or {})
+    raw, image = _read_request()
+    data = catch_in.load(raw)
+    catch_service.get_own(catch_id, _current_user_id())  # prvo provera vlasništva, pa tek onda slanje slike
+    if image:
+        data["image_url"] = save_image(image, folder="catches")
     catch = catch_service.update(catch_id, _current_user_id(), data)
     return catch_out.dump(catch)
 
