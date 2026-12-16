@@ -1,7 +1,5 @@
 from flask import Flask
 
-from backend.api import api
-
 from .config import Config
 from .extensions import cors, db, jwt, migrate, socketio
 
@@ -17,11 +15,14 @@ def create_app():
     cors.init_app(app, origins=origins)
     socketio.init_app(app, cors_allowed_origins=origins, async_mode="threading")
 
-    # Uvoz modela da bi Alembic video sve tabele
-    import backend.infra.persistence.models
+    # Uvoz modela da bi Alembic video sve tabele (paket ih uvozi automatski).
+    import backend.infra.persistence.models  # noqa: F401
     from backend.infra.persistence.seeds import register_seed_command
 
     register_seed_command(app)
+
+    # Uvozi se ovde (ne na vrhu fajla) da izbegne kružni uvoz sa modelima.
+    from backend.api import api
 
     # Nove blueprint-ove registrovati ovde.
     app.register_blueprint(api)

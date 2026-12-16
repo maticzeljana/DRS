@@ -2,7 +2,7 @@ import os
 from datetime import date
 
 from backend.bootstrap.extensions import db
-from backend.domain import UserRole
+from backend.domain import Gender, UserRole
 from backend.infra.persistence.models import User
 from backend.infra.security.passwords import hash_password
 
@@ -27,7 +27,7 @@ def seed() -> None:
                 email=email,
                 password_hash=hash_password(password),
                 birth_date=birth_date,
-                gender="drugo",
+                gender=Gender.OTHER.value,
                 country="Srbija",
                 street="Bulevar kralja Aleksandra",
                 street_number="1",

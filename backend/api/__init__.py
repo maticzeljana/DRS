@@ -2,18 +2,22 @@ from flask import Blueprint
 
 from backend.infra.media import ImageUploadError, ImageValidationError
 
-api = Blueprint("api", __name__, url_prefix="/api")
+from .auth import auth_bp
+from .catches import catches_bp
+from .comments import comments_bp
+from .errors import register_error_handlers
 
+api = Blueprint("api", __name__, url_prefix="/api")
+register_error_handlers(api)
 
 @api.get("/health")
 def health():
     return {"status": "ok"}
 
 
-# Blueprint-ovi članica (svaka dodaje jednu liniju)
-from backend.api.catches import catches_bp  # noqa: E402
-
 api.register_blueprint(catches_bp)
+api.register_blueprint(auth_bp)
+api.register_blueprint(comments_bp)
 
 
 @api.errorhandler(ImageValidationError)
@@ -24,8 +28,3 @@ def handle_image_validation(e):
 @api.errorhandler(ImageUploadError)
 def handle_image_upload(e):
     return {"error": str(e)}, 502
-
-
-from backend.api.comments import comments_bp  # noqa: E402
-
-api.register_blueprint(comments_bp)
