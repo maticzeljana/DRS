@@ -26,3 +26,8 @@ def handle_image_validation(e):
 @api.errorhandler(ImageUploadError)
 def handle_image_upload(e):
     return {"error": str(e)}, 502
+
+
+from backend.api.locations import locations_bp  
+
+api.register_blueprint(locations_bp)
