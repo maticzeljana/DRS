@@ -1,0 +1,53 @@
+<section class="card">
+  <h3>Komentari ({{ items().length }})</h3>
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <label>
+      Naslov
+      <input formControlName="title" placeholder="npr. Odlično mesto za šarana" />
+      @if (invalid('title')) {
+        <small class="err">Naslov mora imati 2–120 znakova.</small>
+      }
+    </label>
+    <label>
+      Tekst
+      <textarea formControlName="text" rows="3" placeholder="Podeli iskustvo sa ove lokacije"></textarea>
+      @if (invalid('text')) {
+        <small class="err">Unesi tekst komentara (najviše 2000 znakova).</small>
+      }
+    </label>
+
+    @if (error(); as msg) {
+      <p class="err">{{ msg }}</p>
+    }
+
+    <div><button type="submit" [disabled]="sending()">Pošalji komentar</button></div>
+  </form>
+
+  @if (loaded() === null) {
+    <p>Učitavanje komentara…</p>
+  } @else if (loaded() === false) {
+    <p class="err">{{ loadError() }}</p>
+  } @else {
+    <ul class="list">
+      @for (c of items(); track c.id) {
+        <li>
+          <div class="meta">
+            <strong>{{ c.author_name }}</strong>
+            <span>{{ c.created_at | date: 'dd.MM.yyyy. HH:mm' }}</span>
+            @if (c.user_id === myId) {
+              <button type="button" class="danger" (click)="remove(c)">Obriši</button>
+            }
+          </div>
+          <h4>{{ c.title }}</h4>
+          <p>{{ c.text }}</p>
+          @if (c.image_url) {
+            <img [src]="c.image_url" alt="Slika uz komentar" />
+          }
+        </li>
+      } @empty {
+        <li class="empty">Još nema komentara. Budi prva/prvi!</li>
+      }
+    </ul>
+  }
+</section>
