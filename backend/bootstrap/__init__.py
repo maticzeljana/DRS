@@ -12,6 +12,9 @@ def create_app():
     db.init_app(app)
     migrate.init_app(app, db)
     jwt.init_app(app)
+    from backend.infra.security.auth import register_jwt_handlers
+
+    register_jwt_handlers(jwt)
     cors.init_app(app, origins=origins)
     socketio.init_app(app, cors_allowed_origins=origins, async_mode="threading")
 

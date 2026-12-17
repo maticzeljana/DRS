@@ -24,6 +24,13 @@ def _location_exists(location_id: int) -> bool:
     ).first() is not None
 
 
+def ensure_location_exists(location_id: int) -> None:
+    """Baca LocationNotFound ako lokacija ne postoji. Ruta je zove PRE slanja slike,
+    da neuspeo zahtev ne ostavi sliku u skladištu bez zapisa u bazi."""
+    if not _location_exists(location_id):
+        raise LocationNotFound()
+
+
 def list_for_location(location_id: int) -> list[Catch]:
     return (
         Catch.query.filter_by(location_id=location_id)

@@ -53,6 +53,8 @@ def list_comments(location_id: int):
 def create_comment(location_id: int):
     raw, image = _read_request()
     data = comment_in.load(raw)
+    # Sve provere PRE slanja slike: podaci (šema), pa lokacija.
+    comment_service.ensure_location_exists(location_id)
     image_url = save_image(image, folder="comments") if image else None
     comment = comment_service.create(_current_user_id(), location_id, data, image_url)
     return comment_out.dump(comment), 201

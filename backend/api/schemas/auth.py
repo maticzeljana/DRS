@@ -99,3 +99,30 @@ class RegisterSchema(Schema):
             raise ValidationError("Datum rođenja ne može biti u budućnosti.")
         if value.year < today.year - 120:
             raise ValidationError("Datum rođenja nije realan.")
+
+
+class LoginSchema(Schema):
+    class Meta:
+        unknown = RAISE
+
+    error_messages = {"unknown": "Nepoznato polje."}
+
+    email = fields.Email(
+        required=True,
+        error_messages={**REQUIRED, "invalid": "Neispravan imejl."},
+        validate=validate.Length(max=120, error="Imejl može imati najviše 120 karaktera."),
+    )
+    
+    password = fields.String(
+        required=True,
+        load_only=True,
+        error_messages={**REQUIRED, "invalid": INVALID},
+        validate=validate.Length(min=1, max=128, error="Lozinka može imati najviše 128 karaktera."),
+    )
+
+    @pre_load
+    def normalize(self, data, **kwargs):
+        data = dict(data)
+        if isinstance(data.get("email"), str):
+            data["email"] = data["email"].strip().lower()
+        return data

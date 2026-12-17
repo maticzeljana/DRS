@@ -1,17 +1,73 @@
-import { HttpClient } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { Observable, firstValueFrom, map, tap } from 'rxjs';
 
 import { environment } from '../../environments/environment';
-import { RegisterRequest } from './models/auth.model';
-import { User } from './models/user.model';
+import { SKIP_UNAUTHORIZED_HANDLING } from './http-context';
+import { LoginRequest, LoginResponse, RegisterRequest } from './models/auth.model';
+import { User, UserRole } from './models/user.model';
 
+const TOKEN_KEY = 'token';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
+  private readonly user = signal<User | null>(null);
+
+  readonly currentUser = this.user.asReadonly();
+  readonly isLoggedIn = computed(() => this.user() !== null);
+
+  token(): string | null {
+    try {
+      return localStorage.getItem(TOKEN_KEY);
+    } catch {
+      return null;
+    }
+  }
 
   register(payload: RegisterRequest): Observable<User> {
     return this.http.post<User>(`${environment.apiUrl}/auth/register`, payload);
+  }
+
+  login(payload: LoginRequest): Observable<User> {
+    return this.http.post<LoginResponse>(`${environment.apiUrl}/auth/login`, payload).pipe(
+      tap((res) => {
+        this.saveToken(res.access_token);
+        this.user.set(res.user);
+      }),
+      map((res) => res.user),
+    );
+  }
+
+  logout(): void {
+    try {
+      localStorage.removeItem(TOKEN_KEY);
+    } catch {
+      /* localStorage nedostupan */
+    }
+    this.user.set(null);
+  }
+
+  async restoreSession(): Promise<void> {
+    if (!this.token()) return;
+    try {
+      const context = new HttpContext().set(SKIP_UNAUTHORIZED_HANDLING, true);
+      this.user.set(await firstValueFrom(this.http.get<User>(`${environment.apiUrl}/users/me`, { context })));
+    } catch (err) {
+      if (err instanceof HttpErrorResponse && err.status === 401) this.logout();
+    }
+  }
+
+  hasRole(...roles: UserRole[]): boolean {
+    const user = this.user();
+    return user !== null && roles.includes(user.role);
+  }
+
+  private saveToken(token: string): void {
+    try {
+      localStorage.setItem(TOKEN_KEY, token);
+    } catch {
+      /* localStorage nedostupan */
+    }
   }
 }

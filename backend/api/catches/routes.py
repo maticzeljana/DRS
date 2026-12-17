@@ -61,6 +61,9 @@ def list_location_catches(location_id: int):
 def create_catch(location_id: int):
     raw, image = _read_request()
     data = catch_in.load(raw)
+    # Sve provere PRE slanja slike: podaci (šema), pa lokacija.
+    # Tako neuspeo zahtev ne ostavlja sliku na Cloudinary-ju bez zapisa u bazi.
+    catch_service.ensure_location_exists(location_id)
     image_url = save_image(image, folder="catches") if image else None
     catch = catch_service.create(_current_user_id(), location_id, data, image_url)
     return catch_out.dump(catch), 201

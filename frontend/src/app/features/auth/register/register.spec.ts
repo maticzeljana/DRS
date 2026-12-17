@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { environment } from '../../../../environments/environment';
 import { Register } from './register';
@@ -15,7 +16,7 @@ describe('Register', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [Register],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
 
     fixture = TestBed.createComponent(Register);
@@ -108,6 +109,17 @@ describe('Register', () => {
     const button = root.querySelector('button[type="submit"]') as HTMLButtonElement;
     expect(button.disabled).toBeTrue();
     http.expectOne(URL).flush({});
+  });
+
+  it('nudi link ka prijavi na formi i posle uspešne registracije', () => {
+    expect(root.querySelector('.switch a')?.getAttribute('href')).toBe('/auth/login');
+
+    fillValid();
+    submit();
+    http.expectOne(URL).flush({ id: 1, first_name: 'Ž', email: 'z@example.com' });
+    fixture.detectChanges();
+
+    expect(root.querySelector('.success a')?.getAttribute('href')).toBe('/auth/login');
   });
 
   it('nakon uspeha prikazuje poruku sa imenom i imejlom', () => {

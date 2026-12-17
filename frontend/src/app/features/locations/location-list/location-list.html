@@ -1,0 +1,31 @@
+<section class="page">
+  <h2>Ribolovne lokacije</h2>
+
+  @if (loading()) {
+    <p>Učitavanje…</p>
+  } @else if (error(); as msg) {
+    <p class="err">{{ msg }}</p>
+  } @else {
+    <div class="grid">
+      @for (l of items(); track l.id) {
+        <a class="loc-card" [routerLink]="['/locations', l.id]">
+          @if (l.image_url) {
+            <img class="thumb" [src]="l.image_url" [alt]="l.name" />
+          } @else {
+            <div class="thumb empty">🎣</div>
+          }
+          <div class="info">
+            <h3>{{ l.name }}</h3>
+            <span class="muted">{{ l.water_type }} · {{ l.target_fish.join(', ') }}</span>
+            <div class="badges">
+              <span class="badge">{{ difficultyLabels[l.difficulty] }}</span>
+            </div>
+            <small class="muted">Autor: {{ l.author_name }}</small>
+          </div>
+        </a>
+      } @empty {
+        <p>Još nema nijedne lokacije.</p>
+      }
+    </div>
+  }
+</section>
