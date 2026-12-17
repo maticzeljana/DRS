@@ -2,9 +2,9 @@ import { DatePipe } from '@angular/common';
 import { Component, effect, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 
+import { AuthService } from '../../../core/auth.service';
 import { Comment } from '../comment.model';
 import { CommentService } from '../comment.service';
-import { currentUserId } from '../dev/current-user'; // STUB(Željana)
 
 /**
  * Komentari jedne lokacije: lista + forma za novi komentar.
@@ -20,6 +20,7 @@ import { currentUserId } from '../dev/current-user'; // STUB(Željana)
 export class CommentSection {
   private readonly fb = inject(FormBuilder);
   private readonly comments = inject(CommentService);
+  private readonly auth = inject(AuthService);
 
   readonly locationId = input.required<number>();
 
@@ -29,12 +30,16 @@ export class CommentSection {
   protected readonly loaded = signal<boolean | null>(null);
   protected readonly loadError = signal<string | null>(null);
   protected readonly sending = signal(false);
-  protected readonly myId = currentUserId();
 
   protected readonly form = this.fb.nonNullable.group({
     title: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(120)]],
     text: ['', [Validators.required, Validators.maxLength(2000)]],
   });
+
+  /** Id prijavljenog korisnika (za dugme „Obriši“ na sopstvenim komentarima). */
+  protected get myId(): number | null {
+    return this.auth.currentUser()?.id ?? null;
+  }
 
   constructor() {
     effect(() => this.load(this.locationId()));

@@ -5,24 +5,31 @@ import { TestBed } from '@angular/core/testing';
 import { environment } from '../../environments/environment';
 import { AuthService } from './auth.service';
 import { RegisterRequest } from './models/auth.model';
+import { User } from './models/user.model';
+
+const API = environment.apiUrl;
+
+const user: User = {
+  id: 7,
+  first_name: 'Ana',
+  last_name: 'Anić',
+  email: 'ana@example.com',
+  birth_date: '2000-01-01',
+  gender: 'female',
+  country: 'Srbija',
+  street: 'Ulica',
+  street_number: '1',
+  role: 'author',
+  image_url: null,
+  created_at: '2026-01-01T00:00:00+00:00',
+};
 
 describe('AuthService', () => {
   let service: AuthService;
   let http: HttpTestingController;
 
-  const payload: RegisterRequest = {
-    first_name: 'Ana',
-    last_name: 'Anić',
-    email: 'ana@example.com',
-    password: 'Lozinka123',
-    birth_date: '2000-01-01',
-    gender: 'female',
-    country: 'Srbija',
-    street: 'Ulica',
-    street_number: '1',
-  };
-
   beforeEach(() => {
+    localStorage.removeItem('token');
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
@@ -30,14 +37,107 @@ describe('AuthService', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    http.verify();
+    localStorage.removeItem('token');
+  });
 
-  it('register šalje POST na /auth/register sa telom zahteva', () => {
+  it('register šalje POST na /auth/register', () => {
+    const payload: RegisterRequest = {
+      first_name: 'Ana', last_name: 'Anić', email: 'ana@example.com', password: 'Lozinka123',
+      birth_date: '2000-01-01', gender: 'female', country: 'Srbija', street: 'Ulica', street_number: '1',
+    };
     service.register(payload).subscribe();
 
-    const req = http.expectOne(`${environment.apiUrl}/auth/register`);
+    const req = http.expectOne(`${API}/auth/register`);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual(payload);
     req.flush({});
+  });
+
+  describe('login', () => {
+    it('šalje kredencijale, čuva token i postavlja trenutnog korisnika', () => {
+      let result: User | undefined;
+      service.login({ email: 'ana@example.com', password: 'Lozinka123' }).subscribe((u) => (result = u));
+
+      const req = http.expectOne(`${API}/auth/login`);
+      expect(req.request.method).toBe('POST');
+      expect(req.request.body).toEqual({ email: 'ana@example.com', password: 'Lozinka123' });
+      req.flush({ access_token: 'jwt-token', token_type: 'Bearer', user });
+
+      expect(result).toEqual(user);
+      expect(service.token()).toBe('jwt-token');
+      expect(service.currentUser()?.id).toBe(7);
+      expect(service.isLoggedIn()).toBeTrue();
+    });
+
+    it('pri grešci ne čuva token i ne postavlja korisnika', () => {
+      service.login({ email: 'ana@example.com', password: 'x' }).subscribe({ error: () => undefined });
+      http.expectOne(`${API}/auth/login`).flush({ error: 'Pogrešan imejl ili lozinka.' }, { status: 401, statusText: 'Unauthorized' });
+
+      expect(service.token()).toBeNull();
+      expect(service.currentUser()).toBeNull();
+      expect(service.isLoggedIn()).toBeFalse();
+    });
+  });
+
+  it('logout briše token i korisnika', () => {
+    service.login({ email: 'ana@example.com', password: 'Lozinka123' }).subscribe();
+    http.expectOne(`${API}/auth/login`).flush({ access_token: 'jwt-token', token_type: 'Bearer', user });
+
+    service.logout();
+
+    expect(service.token()).toBeNull();
+    expect(service.currentUser()).toBeNull();
+  });
+
+  describe('restoreSession', () => {
+    it('bez tokena ne šalje zahtev', async () => {
+      await service.restoreSession();
+      http.expectNone(`${API}/users/me`);
+      expect(service.currentUser()).toBeNull();
+    });
+
+    it('sa tokenom učitava korisnika sa servera', async () => {
+      localStorage.setItem('token', 'jwt-token');
+      const done = service.restoreSession();
+      http.expectOne(`${API}/users/me`).flush(user);
+      await done;
+
+      expect(service.currentUser()).toEqual(user);
+    });
+
+    it('401 briše nevažeći token', async () => {
+      localStorage.setItem('token', 'stari-token');
+      const done = service.restoreSession();
+      http.expectOne(`${API}/users/me`).flush({ error: 'x' }, { status: 401, statusText: 'Unauthorized' });
+      await done;
+
+      expect(service.token()).toBeNull();
+      expect(service.currentUser()).toBeNull();
+    });
+
+    it('kad server ne radi zadržava token', async () => {
+      localStorage.setItem('token', 'jwt-token');
+      const done = service.restoreSession();
+      http.expectOne(`${API}/users/me`).error(new ProgressEvent('error'), { status: 0 });
+      await done;
+
+      expect(service.token()).toBe('jwt-token');
+      expect(service.currentUser()).toBeNull();
+    });
+  });
+
+  it('hasRole proverava ulogu trenutnog korisnika', async () => {
+    expect(service.hasRole('author')).toBeFalse();
+
+    localStorage.setItem('token', 'jwt-token');
+    const done = service.restoreSession();
+    http.expectOne(`${API}/users/me`).flush(user);
+    await done;
+
+    expect(service.hasRole('author')).toBeTrue();
+    expect(service.hasRole('admin', 'author')).toBeTrue();
+    expect(service.hasRole('admin')).toBeFalse();
   });
 });

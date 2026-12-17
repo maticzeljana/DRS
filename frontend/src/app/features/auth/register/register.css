@@ -90,6 +90,17 @@ button.primary:disabled { opacity: 0.6; cursor: progress; }
 button.secondary { border: 1px solid var(--accent); background: #fff; color: var(--accent); }
 
 .success { text-align: center; display: grid; gap: 12px; }
+.primary-link {
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+.primary-link:hover { background: var(--accent-dark); }
+.switch { margin: 0; text-align: center; color: var(--muted); font-size: 0.9rem; }
+.switch a { color: var(--accent); font-weight: 600; }
 
 @media (max-width: 560px) {
   .card { padding: 20px; }
