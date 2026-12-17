@@ -16,5 +16,5 @@ export const routes: Routes = [
   },
 
   // Privremeno, dok layout ne dobije početnu stranicu.
-  { path: '', pathMatch: 'full', redirectTo: 'auth/register' },
+  { path: '', pathMatch: 'full', redirectTo: 'auth/login' },
 ];
