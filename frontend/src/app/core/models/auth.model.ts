@@ -1,4 +1,4 @@
-import { Gender } from './user.model';
+import { Gender, User } from './user.model';
 
 export interface RegisterRequest {
   first_name: string;
@@ -15,4 +15,15 @@ export interface RegisterRequest {
 export interface ApiErrorBody {
   error: string;
   details?: Record<string, string[]>;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface LoginResponse {
+  access_token: string;
+  token_type: 'Bearer';
+  user: User;
 }
