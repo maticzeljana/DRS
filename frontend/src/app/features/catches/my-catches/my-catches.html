@@ -11,11 +11,12 @@
     }
     <table>
       <thead>
-        <tr><th>Datum</th><th>Vrsta</th><th>Težina</th><th>Dužina</th><th></th></tr>
+        <tr><th></th><th>Datum</th><th>Vrsta</th><th>Težina</th><th>Dužina</th><th></th></tr>
       </thead>
       <tbody>
         @for (c of items(); track c.id) {
           <tr>
+            <td>@if (c.image_url) {<img class="thumb" [src]="c.image_url" alt="" />}</td>
             <td>{{ c.caught_on | date: 'dd.MM.yyyy.' }}</td>
             <td>{{ c.species }}</td>
             <td>{{ c.weight_kg | number: '1.1-2' }} kg</td>
@@ -26,7 +27,7 @@
             </td>
           </tr>
         } @empty {
-          <tr><td colspan="5">Još nemaš zabeležen nijedan ulov.</td></tr>
+          <tr><td colspan="6">Još nemaš zabeležen nijedan ulov.</td></tr>
         }
       </tbody>
     </table>

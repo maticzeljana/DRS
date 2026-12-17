@@ -31,6 +31,13 @@ def _location_with_author(location_id: int):
     ).mappings().first()
 
 
+def ensure_location_exists(location_id: int) -> None:
+    """Baca LocationNotFound ako lokacija ne postoji. Ruta je zove PRE slanja slike,
+    da neuspeo zahtev ne ostavi sliku u skladištu bez zapisa u bazi."""
+    if _location_with_author(location_id) is None:
+        raise LocationNotFound()
+
+
 def _with_author_name(comment: Comment) -> Comment:
     user = db.session.get(User, comment.user_id)
     comment.author_name = f"{user.first_name} {user.last_name}" if user else "Nepoznat korisnik"

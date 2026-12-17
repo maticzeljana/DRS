@@ -22,12 +22,20 @@ export class CatchService {
     return this.http.get<Catch>(`${this.api}/catches/${id}`);
   }
 
-  create(locationId: number, data: CatchInput): Observable<Catch> {
-    return this.http.post<Catch>(`${this.api}/locations/${locationId}/catches`, data);
+  create(locationId: number, data: CatchInput, image?: File | null): Observable<Catch> {
+    return this.http.post<Catch>(`${this.api}/locations/${locationId}/catches`, this.toFormData(data, image));
   }
 
-  update(id: number, data: CatchInput): Observable<Catch> {
-    return this.http.put<Catch>(`${this.api}/catches/${id}`, data);
+  update(id: number, data: CatchInput, image?: File | null): Observable<Catch> {
+    return this.http.put<Catch>(`${this.api}/catches/${id}`, this.toFormData(data, image));
+  }
+
+  /** Polja + opciona slika kao multipart/form-data (backend čita sliku iz polja 'image'). */
+  private toFormData(data: CatchInput, image?: File | null): FormData {
+    const fd = new FormData();
+    Object.entries(data).forEach(([key, value]) => fd.append(key, String(value)));
+    if (image) fd.append('image', image);
+    return fd;
   }
 
   delete(id: number): Observable<void> {

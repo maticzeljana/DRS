@@ -4,7 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { CatchInput } from '../catch.model';
 import { CatchService } from '../catch.service';
-import { apiErrorMessage, notInFuture } from '../catch-validators';
+import { apiErrorMessage, imageError, notInFuture } from '../catch-validators';
 
 /**
  * Jedna forma za oba slučaja:
@@ -31,6 +31,10 @@ export class CatchForm implements OnInit {
   /** true dok forma ne sme da se šalje: ulov se učitava ili učitavanje nije uspelo. */
   protected readonly locked = signal(false);
 
+  protected readonly image = signal<File | null>(null);
+  protected readonly imageMsg = signal<string | null>(null);
+  protected readonly currentImageUrl = signal<string | null>(null);
+
   protected catchId: number | null = null;
   protected locationId: number | null = null;
 
@@ -53,6 +57,7 @@ export class CatchForm implements OnInit {
         next: (c) => {
           this.locationId = c.location_id;
           this.form.patchValue(c);
+          this.currentImageUrl.set(c.image_url);
           this.form.enable();
           this.loading.set(false);
           this.locked.set(false);
@@ -74,8 +79,14 @@ export class CatchForm implements OnInit {
     return c.invalid && (c.touched || c.dirty);
   }
 
+  protected onImage(event: Event): void {
+    const file = (event.target as HTMLInputElement).files?.[0] ?? null;
+    this.imageMsg.set(imageError(file));
+    this.image.set(this.imageMsg() ? null : file);
+  }
+
   protected submit(): void {
-    if (this.locked() || this.form.invalid) {
+    if (this.locked() || this.form.invalid || this.imageMsg()) {
       this.form.markAllAsTouched();
       return;
     }
@@ -85,8 +96,8 @@ export class CatchForm implements OnInit {
     const data = this.form.getRawValue() as CatchInput;
     const request =
       this.catchId !== null
-        ? this.catches.update(this.catchId, data)
-        : this.catches.create(this.locationId!, data);
+        ? this.catches.update(this.catchId, data, this.image())
+        : this.catches.create(this.locationId!, data, this.image());
 
     request.subscribe({
       next: () => this.router.navigate(['/catches/mine']),
