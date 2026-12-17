@@ -7,7 +7,7 @@
           Dobrodošli, <strong>{{ user.first_name }}</strong>! Nalog za
           <strong>{{ user.email }}</strong> je uspešno napravljen.
         </p>
-        <!-- Korak 6: ovde dodati link ka ekranu za prijavu (/auth/login). -->
+        <a class="primary-link" routerLink="/auth/login">Prijavi se</a>
         <button type="button" class="secondary" (click)="reset()">Registruj još jedan nalog</button>
       </div>
     } @else {
@@ -107,6 +107,8 @@
         <button type="submit" class="primary" [disabled]="loading()">
           {{ loading() ? 'Registracija u toku...' : 'Registruj se' }}
         </button>
+
+        <p class="switch">Već imate nalog? <a routerLink="/auth/login">Prijavite se</a></p>
       </form>
     }
   </section>
