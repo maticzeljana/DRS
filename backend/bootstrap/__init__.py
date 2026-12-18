@@ -30,4 +30,8 @@ def create_app():
     # Nove blueprint-ove registrovati ovde.
     app.register_blueprint(api)
 
+    from backend.api.websocket import register_socket_handlers
+
+    register_socket_handlers()
+
     return app
