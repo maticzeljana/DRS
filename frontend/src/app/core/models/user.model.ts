@@ -1,4 +1,10 @@
 export type UserRole = 'angler' | 'author' | 'admin';
+
+export const ROLE_LABELS: Record<UserRole, string> = {
+  angler: 'Ribolovac',
+  author: 'Autor',
+  admin: 'Administrator',
+};
 export type Gender = 'male' | 'female' | 'other';
 
 export interface User {

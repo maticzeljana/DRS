@@ -1,6 +1,6 @@
 import { HttpClient, HttpContext, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, firstValueFrom, map, tap } from 'rxjs';
+import { Observable, catchError, firstValueFrom, map, of, tap } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import { SKIP_UNAUTHORIZED_HANDLING } from './http-context';
@@ -60,14 +60,20 @@ export class AuthService {
     this.user.set(null);
   }
 
+  refreshUser(): Observable<User | null> {
+    const context = new HttpContext().set(SKIP_UNAUTHORIZED_HANDLING, true);
+    return this.http.get<User>(`${environment.apiUrl}/users/me`, { context }).pipe(
+      tap((user) => this.user.set(user)),
+      catchError((err: unknown) => {
+        if (err instanceof HttpErrorResponse && err.status === 401) this.clearSession();
+        return of(null);
+      }),
+    );
+  }
+
   async restoreSession(): Promise<void> {
     if (!this.token()) return;
-    try {
-      const context = new HttpContext().set(SKIP_UNAUTHORIZED_HANDLING, true);
-      this.user.set(await firstValueFrom(this.http.get<User>(`${environment.apiUrl}/users/me`, { context })));
-    } catch (err) {
-      if (err instanceof HttpErrorResponse && err.status === 401) this.clearSession();
-    }
+    await firstValueFrom(this.refreshUser());
   }
 
   hasRole(...roles: UserRole[]): boolean {
