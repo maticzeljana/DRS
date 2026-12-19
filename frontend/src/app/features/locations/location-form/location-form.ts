@@ -14,12 +14,7 @@ import { LocationService } from '../location.service';
 import { apiErrorMessage } from '../location-utils';
 import { fishList, imageProblem, integer, parseFish } from '../location-validators';
 
-/**
- * Jedna forma za oba slučaja:
- *   /locations/new       -> dodavanje nove lokacije
- *   /locations/:id/edit  -> izmena postojeće (samo autor)
- * Slika se šalje drugim zahtevom, tek pošto je lokacija sačuvana.
- */
+
 @Component({
   selector: 'app-location-form',
   imports: [ReactiveFormsModule, RouterLink],

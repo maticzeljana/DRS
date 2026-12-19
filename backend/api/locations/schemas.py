@@ -13,7 +13,7 @@ class LocationInSchema(Schema):
     """Šta klijent šalje pri dodavanju i izmeni lokacije."""
 
     class Meta:
-        unknown = EXCLUDE  # nepoznata polja (npr. id, image_url) se ignorišu
+        unknown = EXCLUDE
 
     name = _text(150, min_length=2)
     latitude = fields.Float(required=True, validate=validate.Range(min=-90, max=90))
@@ -45,12 +45,12 @@ class LocationInSchema(Schema):
             return data
 
         errors = {}
-        for field in ("latitude", "longitude"):
-            value = data.get(field)
-            if field in data and (
+        for field_name in ("latitude", "longitude"):
+            value = data.get(field_name)
+            if field_name in data and (
                 not isinstance(value, (int, float)) or isinstance(value, bool)
             ):
-                errors[field] = ["Mora biti broj."]
+                errors[field_name] = ["Mora biti broj."]
         if errors:
             raise ValidationError(errors)
 
@@ -78,8 +78,24 @@ class LocationOutSchema(Schema):
     technique = fields.String()
     image_url = fields.String(allow_none=True)
     tags = fields.List(fields.String())
+    # Statistika (puni je location_service.attach_stats)
+    average_rating = fields.Float(allow_none=True)
+    ratings_count = fields.Integer()
+    favorites_count = fields.Integer()
+    my_rating = fields.Integer(allow_none=True)
+    is_favorite = fields.Boolean()
+
+
+class RatingInSchema(Schema):
+    """Ocena koju klijent šalje: ceo broj od 1 do 5."""
+
+    class Meta:
+        unknown = EXCLUDE
+
+    value = fields.Integer(required=True, strict=True, validate=validate.Range(min=1, max=5))
 
 
 location_in = LocationInSchema()
 location_out = LocationOutSchema()
 locations_out = LocationOutSchema(many=True)
+rating_in = RatingInSchema()

@@ -1,11 +1,12 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
+import { AuthService } from '../../../core/auth.service';
 import { CatchList } from '../../catches/catch-list/catch-list';
 import { CommentSection } from '../../comments/comment-section/comment-section';
-import { AuthService } from '../../../core/auth.service';
 import { DIFFICULTY_LABELS, Location } from '../location.model';
 import { LocationService } from '../location.service';
+import { LocationRating } from '../location-rating/location-rating';
 import { apiErrorMessage } from '../location-utils';
 
 /**
@@ -14,7 +15,7 @@ import { apiErrorMessage } from '../location-utils';
  */
 @Component({
   selector: 'app-location-detail',
-  imports: [RouterLink, CatchList, CommentSection],
+  imports: [RouterLink, CatchList, CommentSection, LocationRating],
   templateUrl: './location-detail.html',
   styleUrl: '../locations.css',
 })
@@ -39,7 +40,8 @@ export class LocationDetail implements OnInit {
 
   /** Dugmad Izmeni i Obriši vidi samo autor lokacije (server to svakako proverava). */
   protected get isAuthor(): boolean {
-    return this.location()?.author_id === this.auth.currentUser()?.id;
+    const l = this.location();
+    return l !== null && this.auth.currentUser()?.id === l.author_id;
   }
 
   protected remove(): void {
