@@ -2,10 +2,16 @@
 from sqlalchemy import text as sql
 
 from backend.bootstrap.extensions import db
-from backend.infra.notifications.email import send_email
+from backend.infra.notifications.email import (
+    EmailSubmissionError,
+    send_email,
+)
 from backend.infra.persistence.models import User
 from backend.infra.persistence.models.comment import Comment
 
+import logging
+
+logger = logging.getLogger(__name__)
 
 class CommentNotFound(Exception):
     pass
@@ -72,15 +78,35 @@ def create(user_id: int, location_id: int, data: dict, image_url: str | None = N
 
     # Imejl autoru lokacije (ne šaljemo ako autor komentariše svoju lokaciju)
     if location["author_id"] != user_id:
-        send_email(
-            to=location["author_email"],
-            subject=f"Novi komentar na lokaciji „{location['location_name']}“",
-            body=(
-                f"Korisnik {comment.author_name} je ostavio komentar "
-                f"na vašoj lokaciji „{location['location_name']}“.\n\n"
-                f"{comment.title}\n{comment.text}"
-            ),
-        )
+        try:
+            job_id = send_email(
+                to=location["author_email"],
+                subject=(
+                    f"Novi komentar na lokaciji "
+                    f"„{location['location_name']}“"
+                ),
+                body=(
+                    f"Korisnik {comment.author_name} "
+                    f"je ostavio komentar "
+                    f"na vašoj lokaciji "
+                    f"„{location['location_name']}“.\n\n"
+                    f"{comment.title}\n{comment.text}"
+                ),
+            )
+
+            logger.info(
+                "Email posao %s za komentar %s",
+                job_id,
+                comment.id,
+            )
+
+        except EmailSubmissionError:
+            logger.exception(
+                "Slanje imejla nije pokrenuto "
+                "za komentar %s",
+                comment.id,
+            )
+
     return comment
 
 
