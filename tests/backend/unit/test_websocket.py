@@ -94,17 +94,37 @@ def test_rejects_when_redis_unavailable(connect, app, monkeypatch):
     assert not connect({"token": token(app)}).is_connected()
 
 
-def test_blacklist_uses_agreed_redis_key(app, monkeypatch):
-    client = MagicMock()
-    client.__enter__.return_value = client
-    client.exists.return_value = 1
-    factory = MagicMock(return_value=client)
-    monkeypatch.setattr(security.Redis, "from_url", factory)
+def test_blacklist_uses_agreed_redis_key(app, fake_redis):
     with app.app_context():
-        assert security.is_token_blacklisted("abc")
-        client.exists.assert_called_once_with("jwt_blacklist:abc")
-        client.exists.return_value = 0
         assert not security.is_token_blacklisted("abc")
+
+        fake_redis.set("jwt_blacklist:abc", "1", ex=60)
+
+        assert security.is_token_blacklisted("abc")
+
+        fake_redis.delete("jwt_blacklist:abc")
+
+        assert not security.is_token_blacklisted("abc")
+
+
+def test_shared_blacklist_redis_failure(
+    app, monkeypatch
+):
+    client = MagicMock()
+
+    client.exists.side_effect = ConnectionError(
+        "Redis unavailable"
+    )
+
+    monkeypatch.setattr(
+        security.token_blocklist,
+        "get_redis",
+        lambda: client,
+    )
+
+    with app.app_context():
+        with pytest.raises(ConnectionError):
+            security.is_token_blacklisted("abc")
 
 
 def test_admin_room_reads_role_from_db(connect, app, users):
