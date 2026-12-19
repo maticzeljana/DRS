@@ -1,0 +1,45 @@
+<div class="rating-box">
+  <div class="avg">
+    @if (location().average_rating !== null) {
+      <strong>★ {{ location().average_rating | number: '1.1-1' }}</strong>
+      <span class="muted">({{ location().ratings_count }} ocena)</span>
+    } @else {
+      <span class="muted">Još nema ocena</span>
+    }
+  </div>
+
+  @if (isAuthor) {
+    <p class="muted">Autor ne može da oceni svoju lokaciju.</p>
+  } @else {
+    <div class="stars" role="group" aria-label="Tvoja ocena">
+      @for (s of stars; track s) {
+        <button
+          type="button"
+          class="star"
+          [class.on]="s <= (location().my_rating ?? 0)"
+          [disabled]="busy()"
+          [attr.aria-label]="s + ' od 5'"
+          (click)="rate(s)"
+        >
+          ★
+        </button>
+      }
+      @if (location().my_rating) {
+        <button type="button" class="link" [disabled]="busy()" (click)="clearRating()">
+          Ukloni ocenu
+        </button>
+      }
+    </div>
+  }
+
+  <div class="fav-row">
+    <button type="button" class="btn" [disabled]="busy()" (click)="toggleFavorite()">
+      {{ location().is_favorite ? '♥ U omiljenim' : '♡ Dodaj u omiljene' }}
+    </button>
+    <span class="muted">{{ location().favorites_count }} omiljenih</span>
+  </div>
+
+  @if (error(); as msg) {
+    <p class="err">{{ msg }}</p>
+  }
+</div>

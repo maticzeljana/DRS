@@ -15,12 +15,17 @@ import { apiErrorMessage } from '../location-utils';
 })
 export class LocationList {
   private readonly locations = inject(LocationService);
-  protected readonly auth = inject(AuthService);
+  private readonly auth = inject(AuthService);
 
   protected readonly items = signal<Location[]>([]);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
   protected readonly difficultyLabels = DIFFICULTY_LABELS;
+
+  /** Novu lokaciju mogu da dodaju samo autori. */
+  protected canAdd(): boolean {
+    return this.auth.hasRole('author');
+  }
 
   constructor() {
     this.locations.list().subscribe({

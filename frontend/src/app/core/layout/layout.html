@@ -1,0 +1,34 @@
+<header class="topbar">
+  <div class="inner">
+    <a class="brand" routerLink="/locations">🎣 Ribolovna platforma</a>
+
+    <button type="button" class="burger" aria-controls="main-menu" aria-label="Meni"
+      [attr.aria-expanded]="menuOpen()" (click)="menuOpen.set(!menuOpen())">☰</button>
+
+    <div id="main-menu" class="menu" [class.open]="menuOpen()">
+      <nav aria-label="Glavna navigacija">
+        @for (item of items(); track item.path) {
+          <a [routerLink]="item.path" [class.active]="isActive(item)"
+            [attr.aria-current]="isActive(item) ? 'page' : null" (click)="menuOpen.set(false)">
+            {{ item.label }}
+          </a>
+        }
+      </nav>
+
+      @if (user()) {
+        <div class="user">
+          <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+          <span class="who">
+            <strong>{{ fullName() }}</strong>
+            <small class="role">{{ roleLabel() }}</small>
+          </span>
+          <button type="button" class="logout" (click)="logout()">Odjavi se</button>
+        </div>
+      }
+    </div>
+  </div>
+</header>
+
+<main>
+  <router-outlet />
+</main>

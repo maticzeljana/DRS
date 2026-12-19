@@ -42,7 +42,8 @@
           <dt>Koordinate</dt><dd>{{ l.latitude }}, {{ l.longitude }}</dd>
         </dl>
 
-        <!-- MESTO: ocena i omiljene (Jovana, korak 6) -->
+        <app-location-rating [location]="l" (updated)="location.set($event)" />
+
         <!-- MESTO: dugme za praćenje <app-follow-button> (Nina) -->
         <!-- MESTO: <app-weather-panel> sa prognozom (Antonija) -->
       </div>

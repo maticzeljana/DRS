@@ -1,15 +1,12 @@
 <section class="page">
   <div class="toolbar">
     <h2>Ribolovne lokacije</h2>
-    @if (auth.hasRole('author')) {
-      <a class="btn" routerLink="/locations/new">+ Dodaj lokaciju</a>
-    }
-    @if (auth.hasRole('angler', 'author')) {
-      <a class="btn" routerLink="/role-requests">Zahtev za ulogu autora</a>
-    }
-    @if (auth.hasRole('admin')) {
-      <a class="btn" routerLink="/admin/role-requests">Upravljanje zahtevima</a>
-  }
+    <div class="actions">
+      <a class="btn" routerLink="/locations/favorites">Omiljene</a>
+      @if (canAdd()) {
+        <a class="btn" routerLink="/locations/new">+ Dodaj lokaciju</a>
+      }
+    </div>
   </div>
 
   @if (loading()) {
@@ -31,7 +28,14 @@
             <div class="badges">
               <span class="badge">{{ difficultyLabels[l.difficulty] }}</span>
             </div>
-            <small class="muted">Autor: {{ l.author_name }}</small>
+            <small class="muted">
+              @if (l.average_rating !== null) {
+                ★ {{ l.average_rating.toFixed(1) }} ({{ l.ratings_count }})
+              } @else {
+                Bez ocena
+              }
+              · ♥ {{ l.favorites_count }} · Autor: {{ l.author_name }}
+            </small>
           </div>
         </a>
       } @empty {

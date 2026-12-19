@@ -1,5 +1,7 @@
 import { Routes } from '@angular/router';
 
+import { roleGuard } from '../../core/guards/auth.guard';
+
 export const LOCATIONS_ROUTES: Routes = [
   {
     path: '',
@@ -7,10 +9,17 @@ export const LOCATIONS_ROUTES: Routes = [
   },
   {
     path: 'new',
+    canActivate: [roleGuard('author')],
     loadComponent: () => import('./location-form/location-form').then((m) => m.LocationForm),
   },
   {
+    path: 'favorites',
+    loadComponent: () =>
+      import('./favorite-locations/favorite-locations').then((m) => m.FavoriteLocations),
+  },
+  {
     path: ':id/edit',
+    canActivate: [roleGuard('author')],
     loadComponent: () => import('./location-form/location-form').then((m) => m.LocationForm),
   },
   {

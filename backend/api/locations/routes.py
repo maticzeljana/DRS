@@ -2,11 +2,12 @@ from flask import Blueprint, request
 from flask_jwt_extended import get_jwt_identity, jwt_required
 
 from backend.api.utils import load_json
-from backend.services import location_service
+from backend.services import location_service, rating_service
 
-from .schemas import location_in, location_out, locations_out
+from .schemas import location_in, location_out, locations_out, rating_in
 
 locations_bp = Blueprint("locations", __name__, url_prefix="/locations")
+favorites_bp = Blueprint("favorites", __name__, url_prefix="/favorites")
 
 
 def _current_user_id() -> int:
@@ -14,16 +15,24 @@ def _current_user_id() -> int:
     return int(get_jwt_identity())
 
 
+def _location_json(location):
+    """Lokacija sa prosečnom ocenom, brojem omiljenih i podacima o trenutnom korisniku."""
+    location_service.attach_stats([location], _current_user_id())
+    return location_out.dump(location)
+
+
 @locations_bp.get("")
 @jwt_required()
 def list_locations():
-    return locations_out.dump(location_service.list_all())
+    items = location_service.list_all()
+    location_service.attach_stats(items, _current_user_id())
+    return locations_out.dump(items)
 
 
 @locations_bp.get("/<int:location_id>")
 @jwt_required()
 def get_location(location_id: int):
-    return location_out.dump(location_service.get(location_id))
+    return _location_json(location_service.get(location_id))
 
 
 @locations_bp.post("")
@@ -31,15 +40,16 @@ def get_location(location_id: int):
 def create_location():
     data = load_json(location_in)
     location = location_service.create(_current_user_id(), data)
-    return location_out.dump(location), 201
+    return _location_json(location), 201
 
 
 @locations_bp.put("/<int:location_id>")
 @jwt_required()
 def update_location(location_id: int):
+    # PUT menja celu lokaciju, pa su sva polja obavezna (isto kao pri dodavanju)
     data = load_json(location_in)
     location = location_service.update(location_id, _current_user_id(), data)
-    return location_out.dump(location)
+    return _location_json(location)
 
 
 @locations_bp.delete("/<int:location_id>")
@@ -55,4 +65,39 @@ def upload_location_image(location_id: int):
     location = location_service.set_image(
         location_id, _current_user_id(), request.files.get("image")
     )
-    return location_out.dump(location)
+    return _location_json(location)
+
+
+@locations_bp.put("/<int:location_id>/rating")
+@jwt_required()
+def rate_location(location_id: int):
+    data = load_json(rating_in)
+    rating_service.set_rating(location_id, _current_user_id(), data["value"])
+    return _location_json(location_service.get(location_id))
+
+
+@locations_bp.delete("/<int:location_id>/rating")
+@jwt_required()
+def remove_rating(location_id: int):
+    rating_service.remove_rating(location_id, _current_user_id())
+    return _location_json(location_service.get(location_id))
+
+
+@locations_bp.put("/<int:location_id>/favorite")
+@jwt_required()
+def add_favorite(location_id: int):
+    rating_service.add_favorite(location_id, _current_user_id())
+    return _location_json(location_service.get(location_id))
+
+
+@locations_bp.delete("/<int:location_id>/favorite")
+@jwt_required()
+def remove_favorite(location_id: int):
+    rating_service.remove_favorite(location_id, _current_user_id())
+    return _location_json(location_service.get(location_id))
+
+
+@favorites_bp.get("")
+@jwt_required()
+def list_favorites():
+    return locations_out.dump(location_service.list_favorites(_current_user_id()))

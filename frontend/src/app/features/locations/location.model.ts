@@ -17,8 +17,12 @@ export interface Location {
   technique: string;
   image_url: string | null;
   tags: string[];
+  average_rating: number | null;
+  ratings_count: number;
+  favorites_count: number;
+  my_rating: number | null;
+  is_favorite: boolean;
 }
-
 
 export interface LocationInput {
   name: string;
@@ -48,5 +52,5 @@ export const DIFFICULTY_LABELS: Record<Difficulty, string> = {
 
 export const ALLOWED_TAGS = ['noćni ribolov', 'besplatno', 'pogodno za decu', 'potrebna dozvola'];
 
-/** Predlozi za tip vode (korisnik može da upiše i svoj). */
+
 export const WATER_TYPE_SUGGESTIONS = ['reka', 'jezero', 'kanal', 'more', 'šljunčara'];
