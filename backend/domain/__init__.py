@@ -4,6 +4,8 @@ from .errors import (
     DomainError,
     NotFoundError,
     PermissionDeniedError,
+    ServiceUnavailableError,
+    TooManyRequestsError,
 )
 from .gender import Gender
 from .difficulty import Difficulty
@@ -16,6 +18,8 @@ __all__ = [
     "Gender",
     "NotFoundError",
     "PermissionDeniedError",
+    "ServiceUnavailableError",
+    "TooManyRequestsError",
     "Difficulty",
     "UserRole",
 ]
