@@ -31,6 +31,29 @@ export const routes: Routes = [
         './features/role-requests/role-request-page/role-request-page'
       ).then((m) => m.RoleRequestPage),
   },
+  {
+    path: 'admin/role-requests',
+    canActivate: [
+      () => {
+        const auth = inject(AuthService);
+        const router = inject(Router);
+
+        if (!auth.isLoggedIn()) {
+          return router.createUrlTree(['/auth/login'], {
+            queryParams: { returnUrl: '/admin/role-requests' },
+          });
+        }
+
+        return auth.hasRole('admin')
+          ? true
+          : router.createUrlTree(['/locations']);
+      },
+    ],
+    loadComponent: () =>
+      import(
+        './features/admin/role-requests/admin-role-requests'
+      ).then((m) => m.AdminRoleRequests),
+  },
 
   // Privremeno, dok layout ne dobije početnu stranicu.
   { path: '', pathMatch: 'full', redirectTo: 'auth/login' },

@@ -1,0 +1,133 @@
+.page {
+  max-width: 960px;
+  margin: 1.5rem auto;
+  padding: 0 1rem;
+  font-family: system-ui, sans-serif;
+}
+
+.back {
+  display: inline-block;
+  margin-bottom: 1rem;
+  color: #1f6feb;
+  text-decoration: none;
+}
+
+.toolbar,
+.request-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.toolbar h2,
+.request-header h3 {
+  margin: 0;
+}
+
+.request-list {
+  display: grid;
+  gap: 1rem;
+}
+
+.request-card,
+.empty {
+  border: 1px solid #d9e2ec;
+  border-radius: 10px;
+  padding: 1.25rem;
+  background: #fff;
+}
+
+.email,
+.date,
+.count,
+.muted {
+  color: #627d98;
+}
+
+.email {
+  margin: 0.25rem 0;
+  overflow-wrap: anywhere;
+}
+
+.status {
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.pending {
+  background: #fff3cd;
+  color: #856404;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.btn {
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  color: white;
+  font: inherit;
+}
+
+.approve {
+  background: #15803d;
+}
+
+.danger {
+  background: #dc2626;
+}
+
+.secondary {
+  background: #eef2f6;
+  color: #334e68;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.rejection-form {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.rejection-form label {
+  font-weight: 600;
+}
+
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid #bcccdc;
+  border-radius: 6px;
+  font: inherit;
+  resize: vertical;
+}
+
+.message {
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+}
+
+.message.error {
+  color: #721c24;
+  background: #f8d7da;
+}
+
+.message.success {
+  color: #155724;
+  background: #d4edda;
+}
