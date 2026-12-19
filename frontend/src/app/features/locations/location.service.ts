@@ -14,6 +14,10 @@ export class LocationService {
     return this.http.get<Location[]>(this.api);
   }
 
+  favorites(): Observable<Location[]> {
+    return this.http.get<Location[]>(`${environment.apiUrl}/favorites`);
+  }
+
   get(id: number): Observable<Location> {
     return this.http.get<Location>(`${this.api}/${id}`);
   }
@@ -30,11 +34,25 @@ export class LocationService {
     return this.http.delete<void>(`${this.api}/${id}`);
   }
 
-  /** Slika se šalje posebno, kao polje "image" u multipart zahtevu. */
   uploadImage(id: number, file: File): Observable<Location> {
     const body = new FormData();
     body.append('image', file);
     return this.http.put<Location>(`${this.api}/${id}/image`, body);
   }
 
+  setRating(id: number, value: number): Observable<Location> {
+    return this.http.put<Location>(`${this.api}/${id}/rating`, { value });
+  }
+
+  removeRating(id: number): Observable<Location> {
+    return this.http.delete<Location>(`${this.api}/${id}/rating`);
+  }
+
+  addFavorite(id: number): Observable<Location> {
+    return this.http.put<Location>(`${this.api}/${id}/favorite`, {});
+  }
+
+  removeFavorite(id: number): Observable<Location> {
+    return this.http.delete<Location>(`${this.api}/${id}/favorite`);
+  }
 }

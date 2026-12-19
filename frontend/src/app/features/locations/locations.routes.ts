@@ -10,6 +10,11 @@ export const LOCATIONS_ROUTES: Routes = [
     loadComponent: () => import('./location-form/location-form').then((m) => m.LocationForm),
   },
   {
+    path: 'favorites',
+    loadComponent: () =>
+      import('./favorite-locations/favorite-locations').then((m) => m.FavoriteLocations),
+  },
+  {
     path: ':id/edit',
     loadComponent: () => import('./location-form/location-form').then((m) => m.LocationForm),
   },

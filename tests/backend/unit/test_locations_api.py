@@ -7,7 +7,7 @@ import pytest
 from flask_jwt_extended import create_access_token
 
 from backend.domain import NotFoundError, PermissionDeniedError
-from backend.services import location_service
+from backend.services import location_service, rating_service
 
 URL = "/api/locations"
 
@@ -35,6 +35,11 @@ def fake_location(**override):
     )
     data.update(override)
     return SimpleNamespace(**data)
+
+@pytest.fixture(autouse=True)
+def no_stats(monkeypatch):
+    """attach_stats pita bazu, a ovde se proverava samo HTTP sloj."""
+    monkeypatch.setattr(location_service, "attach_stats", lambda locations, user_id: locations)
 
 
 @pytest.fixture
@@ -130,3 +135,78 @@ def test_delete_returns_204(client, auth, monkeypatch):
 def test_delete_missing_is_404(client, auth, monkeypatch):
     monkeypatch.setattr(location_service, "delete", MagicMock(side_effect=NotFoundError("Lokacija ne postoji.")))
     assert client.delete(f"{URL}/99", headers=auth).status_code == 404
+
+# --- ocene i omiljene ---------------------------------------------------------
+
+def test_rate_returns_location_and_passes_value(client, auth, monkeypatch):
+    set_rating = MagicMock()
+    monkeypatch.setattr(rating_service, "set_rating", set_rating)
+    monkeypatch.setattr(location_service, "get", lambda location_id: fake_location())
+    res = client.put(f"{URL}/5/rating", json={"value": 4}, headers=auth)
+    assert res.status_code == 200
+    set_rating.assert_called_once_with(5, 1, 4)
+
+
+@pytest.mark.parametrize("value", [0, 6, 3.5, "4", None, True])
+def test_rate_rejects_bad_value(client, auth, monkeypatch, value):
+    set_rating = MagicMock()
+    monkeypatch.setattr(rating_service, "set_rating", set_rating)
+    res = client.put(f"{URL}/5/rating", json={"value": value}, headers=auth)
+    assert res.status_code == 400
+    set_rating.assert_not_called()
+
+
+def test_author_cannot_rate_own_location(client, auth, monkeypatch):
+    monkeypatch.setattr(
+        rating_service, "set_rating",
+        MagicMock(side_effect=PermissionDeniedError("Autor ne može da oceni svoju lokaciju.")),
+    )
+    res = client.put(f"{URL}/5/rating", json={"value": 5}, headers=auth)
+    assert res.status_code == 403
+    assert res.get_json() == {"error": "Autor ne može da oceni svoju lokaciju."}
+
+
+def test_rate_missing_location_is_404(client, auth, monkeypatch):
+    monkeypatch.setattr(
+        rating_service, "set_rating", MagicMock(side_effect=NotFoundError("Lokacija ne postoji."))
+    )
+    assert client.put(f"{URL}/99/rating", json={"value": 5}, headers=auth).status_code == 404
+
+
+def test_remove_rating(client, auth, monkeypatch):
+    remove = MagicMock()
+    monkeypatch.setattr(rating_service, "remove_rating", remove)
+    monkeypatch.setattr(location_service, "get", lambda location_id: fake_location())
+    assert client.delete(f"{URL}/5/rating", headers=auth).status_code == 200
+    remove.assert_called_once_with(5, 1)
+
+
+def test_add_and_remove_favorite(client, auth, monkeypatch):
+    add, remove = MagicMock(), MagicMock()
+    monkeypatch.setattr(rating_service, "add_favorite", add)
+    monkeypatch.setattr(rating_service, "remove_favorite", remove)
+    monkeypatch.setattr(location_service, "get", lambda location_id: fake_location())
+    assert client.put(f"{URL}/5/favorite", headers=auth).status_code == 200
+    assert client.delete(f"{URL}/5/favorite", headers=auth).status_code == 200
+    add.assert_called_once_with(5, 1)
+    remove.assert_called_once_with(5, 1)
+
+
+def test_rating_and_favorite_require_token(client):
+    assert client.put(f"{URL}/5/rating", json={"value": 5}).status_code == 401
+    assert client.put(f"{URL}/5/favorite").status_code == 401
+
+
+def test_favorites_list_requires_token(client):
+    assert client.get("/api/favorites").status_code == 401
+
+
+def test_favorites_list_returns_locations(client, auth, monkeypatch):
+    monkeypatch.setattr(
+        location_service,
+        "list_favorites",
+        MagicMock(return_value=[fake_location()]),
+    )
+    res = client.get("/api/favorites", headers=auth)
+    assert res.status_code == 200
+    assert res.get_json()[0]["id"] == 5
