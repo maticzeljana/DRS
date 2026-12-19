@@ -1,0 +1,5 @@
+:host { display: block; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+.notice { max-width: 520px; margin: 4rem auto; padding: 0 1rem; text-align: center; color: #1c2b33; }
+h1 { margin: 0 0 0.5rem; font-size: 1.6rem; }
+p { margin: 0 0 1.25rem; color: #627d98; }
+a { color: #0f6e8c; font-weight: 600; }

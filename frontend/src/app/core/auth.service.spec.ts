@@ -126,6 +126,35 @@ describe('AuthService', () => {
     http.expectNone(`${API}/auth/logout`);
   });
 
+  describe('refreshUser', () => {
+    it('učitava svežeg korisnika i postavlja ga kao trenutnog', () => {
+      let result: User | null | undefined;
+      service.refreshUser().subscribe((u) => (result = u));
+      http.expectOne(`${API}/users/me`).flush({ ...user, role: 'admin' });
+
+      expect(result?.role).toBe('admin');
+      expect(service.currentUser()?.role).toBe('admin');
+    });
+
+    it('401 briše sesiju i emituje null', () => {
+      localStorage.setItem('token', 'stari-token');
+      let result: User | null | undefined;
+      service.refreshUser().subscribe((u) => (result = u));
+      http.expectOne(`${API}/users/me`).flush({ error: 'x' }, { status: 401, statusText: 'Unauthorized' });
+
+      expect(result).toBeNull();
+      expect(service.token()).toBeNull();
+    });
+
+    it('na grešku servera zadržava postojeće stanje', () => {
+      localStorage.setItem('token', 'jwt-token');
+      service.refreshUser().subscribe();
+      http.expectOne(`${API}/users/me`).flush({ error: 'x' }, { status: 500, statusText: 'Server Error' });
+
+      expect(service.token()).toBe('jwt-token');
+    });
+  });
+
   describe('restoreSession', () => {
     it('bez tokena ne šalje zahtev', async () => {
       await service.restoreSession();

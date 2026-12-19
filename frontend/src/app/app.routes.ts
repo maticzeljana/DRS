@@ -1,20 +1,39 @@
 import { Routes } from '@angular/router';
 
+import { authGuard, guestGuard } from './core/guards/auth.guard';
+
 export const routes: Routes = [
   {
     path: 'auth',
+    canActivate: [guestGuard],
     loadChildren: () => import('./features/auth/auth.routes').then((m) => m.AUTH_ROUTES),
   },
-  {
-    path: 'catches',
-    loadChildren: () => import('./features/catches/catches.routes').then((m) => m.CATCHES_ROUTES),
-  },
-  {
-    path: 'locations',
-    loadChildren: () =>
-      import('./features/locations/locations.routes').then((m) => m.LOCATIONS_ROUTES),
-  },
 
-  // Privremeno, dok layout ne dobije početnu stranicu.
-  { path: '', pathMatch: 'full', redirectTo: 'auth/login' },
+  {
+    path: '',
+    canActivate: [authGuard],
+    canActivateChild: [authGuard],
+    loadComponent: () => import('./core/layout/layout').then((m) => m.Layout),
+    children: [
+      { path: '', pathMatch: 'full', redirectTo: 'locations' },
+      {
+        path: 'catches',
+        loadChildren: () =>
+          import('./features/catches/catches.routes').then((m) => m.CATCHES_ROUTES),
+      },
+      {
+        path: 'locations',
+        loadChildren: () =>
+          import('./features/locations/locations.routes').then((m) => m.LOCATIONS_ROUTES),
+      },
+      {
+        path: 'forbidden',
+        loadComponent: () => import('./core/pages/forbidden').then((m) => m.Forbidden),
+      },
+      {
+        path: '**',
+        loadComponent: () => import('./core/pages/not-found').then((m) => m.NotFound),
+      },
+    ],
+  },
 ];
