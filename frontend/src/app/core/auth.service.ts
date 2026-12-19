@@ -40,6 +40,18 @@ export class AuthService {
   }
 
   logout(): void {
+    const token = this.token();
+    this.clearSession();
+    if (!token) return;
+
+    const context = new HttpContext().set(SKIP_UNAUTHORIZED_HANDLING, true);
+    this.http
+      .post<void>(`${environment.apiUrl}/auth/logout`, {}, { headers: { Authorization: `Bearer ${token}` }, context })
+      .subscribe({ error: () => undefined });
+  }
+
+  /** Briše token i korisnika samo na klijentu (bez poziva serveru). */
+  clearSession(): void {
     try {
       localStorage.removeItem(TOKEN_KEY);
     } catch {
@@ -54,7 +66,7 @@ export class AuthService {
       const context = new HttpContext().set(SKIP_UNAUTHORIZED_HANDLING, true);
       this.user.set(await firstValueFrom(this.http.get<User>(`${environment.apiUrl}/users/me`, { context })));
     } catch (err) {
-      if (err instanceof HttpErrorResponse && err.status === 401) this.logout();
+      if (err instanceof HttpErrorResponse && err.status === 401) this.clearSession();
     }
   }
 

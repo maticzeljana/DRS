@@ -7,6 +7,8 @@ from backend.domain import (
     DomainError,
     NotFoundError,
     PermissionDeniedError,
+    ServiceUnavailableError,
+    TooManyRequestsError,
 )
 
 DOMAIN_STATUS = {
@@ -14,6 +16,8 @@ DOMAIN_STATUS = {
     NotFoundError: 404,
     AuthenticationError: 401,
     PermissionDeniedError: 403,
+    TooManyRequestsError: 429,
+    ServiceUnavailableError: 503,
 }
 
 HTTP_MESSAGES = {
@@ -36,7 +40,12 @@ def register_error_handlers(blueprint) -> None:
         status = next(
             (code for cls, code in DOMAIN_STATUS.items() if isinstance(err, cls)), 400
         )
-        return {"error": err.message}, status
+        body = {"error": err.message}
+        headers = {}
+        if isinstance(err, TooManyRequestsError):
+            body["retry_after"] = err.retry_after
+            headers["Retry-After"] = str(err.retry_after)
+        return body, status, headers
 
     @blueprint.app_errorhandler(HTTPException)
     def handle_http(err: HTTPException):

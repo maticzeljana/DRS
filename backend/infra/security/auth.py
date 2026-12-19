@@ -22,6 +22,7 @@ from flask_jwt_extended import get_jwt_identity, verify_jwt_in_request
 from backend.bootstrap.extensions import db
 from backend.domain import AuthenticationError, PermissionDeniedError, UserRole
 from backend.infra.persistence.models import User
+from backend.infra.redis import token_blocklist
 
 
 def _load_user() -> User:
@@ -82,3 +83,11 @@ def register_jwt_handlers(manager) -> None:
     @manager.expired_token_loader
     def expired_token(_header, _payload):
         return {"error": "Sesija je istekla. Prijavite se ponovo."}, 401
+
+    @manager.token_in_blocklist_loader
+    def token_is_revoked(_header, payload):
+        return token_blocklist.is_revoked(payload["jti"])
+
+    @manager.revoked_token_loader
+    def revoked_token(_header, _payload):
+        return {"error": "Sesija je završena. Prijavite se ponovo."}, 401

@@ -15,6 +15,7 @@ export interface RegisterRequest {
 export interface ApiErrorBody {
   error: string;
   details?: Record<string, string[]>;
+  retry_after?: number;
 }
 
 export interface LoginRequest {
