@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { AuthService } from '../../../core/auth.service';
 import { DIFFICULTY_LABELS, Location } from '../location.model';
 import { LocationService } from '../location.service';
 import { apiErrorMessage } from '../location-utils';
@@ -14,6 +15,7 @@ import { apiErrorMessage } from '../location-utils';
 })
 export class LocationList {
   private readonly locations = inject(LocationService);
+  protected readonly auth = inject(AuthService);
 
   protected readonly items = signal<Location[]>([]);
   protected readonly loading = signal(true);

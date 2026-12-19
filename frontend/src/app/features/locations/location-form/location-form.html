@@ -1,0 +1,148 @@
+<section class="page">
+  <a class="back" routerLink="/locations">← Sve lokacije</a>
+
+  <div class="detail form-card">
+    <h2>{{ isEdit ? 'Izmena lokacije' : 'Nova lokacija' }}</h2>
+
+    @if (loading()) {
+      <p>Učitavanje lokacije…</p>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <label>
+        Naziv lokacije
+        <input formControlName="name" placeholder="npr. Dunav kod Banatske Palanke" />
+        @if (invalid('name')) {
+          <small class="err">Naziv mora imati 2–150 znakova.</small>
+        }
+      </label>
+
+      <div class="two">
+        <label>
+          Geografska širina (−90 do 90)
+          <input type="number" step="any" formControlName="latitude" />
+          @if (invalid('latitude')) {
+            <small class="err">Unesi broj od −90 do 90.</small>
+          }
+        </label>
+        <label>
+          Geografska dužina (−180 do 180)
+          <input type="number" step="any" formControlName="longitude" />
+          @if (invalid('longitude')) {
+            <small class="err">Unesi broj od −180 do 180.</small>
+          }
+        </label>
+      </div>
+
+      <label>
+        Tip vode
+        <input formControlName="water_type" list="water-types" placeholder="reka, jezero…" />
+        <datalist id="water-types">
+          @for (w of waterTypes; track w) {
+            <option [value]="w"></option>
+          }
+        </datalist>
+        @if (invalid('water_type')) {
+          <small class="err">Tip vode mora imati 2–30 znakova.</small>
+        }
+      </label>
+
+      <label>
+        Ciljna riba (odvoji zarezom)
+        <input formControlName="target_fish_text" placeholder="npr. som, šaran" />
+        @if (invalid('target_fish_text')) {
+          <small class="err">Navedi bar jednu vrstu ribe (svaka 2–80 znakova, najviše 20).</small>
+        }
+      </label>
+
+      <div class="two">
+        <label>
+          Preporučena sezona
+          <input formControlName="season" placeholder="npr. proleće–jesen" />
+          @if (invalid('season')) {
+            <small class="err">Obavezno polje (najviše 50 znakova).</small>
+          }
+        </label>
+        <label>
+          Doba dana
+          <input formControlName="time_of_day" placeholder="npr. zora" />
+          @if (invalid('time_of_day')) {
+            <small class="err">Obavezno polje (najviše 50 znakova).</small>
+          }
+        </label>
+      </div>
+
+      <div class="two">
+        <label>
+          Trajanje izleta
+          <input formControlName="duration" placeholder="npr. 4–6 sati" />
+          @if (invalid('duration')) {
+            <small class="err">Obavezno polje (najviše 50 znakova).</small>
+          }
+        </label>
+        <label>
+          Preporučeni broj ribolovaca
+          <input type="number" step="1" formControlName="anglers_count" />
+          @if (invalid('anglers_count')) {
+            <small class="err">Unesi ceo broj od 1 do 100.</small>
+          }
+        </label>
+      </div>
+
+      <label>
+        Težina ribolova
+        <select formControlName="difficulty">
+          @for (d of difficulties; track d[0]) {
+            <option [value]="d[0]">{{ d[1] }}</option>
+          }
+        </select>
+      </label>
+
+      <label>
+        Oprema i mamci
+        <textarea rows="3" formControlName="equipment"></textarea>
+        @if (invalid('equipment')) {
+          <small class="err">Obavezno polje (najviše 2000 znakova).</small>
+        }
+      </label>
+
+      <label>
+        Koraci / tehnika ribolova
+        <textarea rows="3" formControlName="technique"></textarea>
+        @if (invalid('technique')) {
+          <small class="err">Obavezno polje (najviše 2000 znakova).</small>
+        }
+      </label>
+
+      <fieldset>
+        <legend>Dodatne oznake</legend>
+        @for (t of tagOptions; track t) {
+          <label class="check">
+            <input type="checkbox" [checked]="hasTag(t)" (change)="toggleTag(t, $event)" />
+            {{ t }}
+          </label>
+        }
+      </fieldset>
+
+      <label>
+        Slika lokacije (JPEG, PNG ili WEBP, do 5 MB)
+        @if (currentImageUrl) {
+          <img class="thumb" [src]="currentImageUrl" alt="Trenutna slika" />
+        }
+        <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onFile($event)" />
+        @if (imageError(); as msg) {
+          <small class="err">{{ msg }}</small>
+        }
+      </label>
+
+      @if (serverError(); as msg) {
+        <p class="err">{{ msg }}</p>
+      }
+
+      <div class="actions">
+        <button type="submit" class="btn" [disabled]="saving() || locked()">Sačuvaj</button>
+        <a routerLink="/locations">Otkaži</a>
+      </div>
+    </form>
+  </div>
+</section>
