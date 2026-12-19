@@ -55,14 +55,14 @@ def test_unknown_email_gives_the_same_message(app, db_with_user):
     assert exc.value.message == auth_service.INVALID_CREDENTIALS
 
 
-def test_unknown_email_still_verifies_a_hash(db_with_user, monkeypatch):
+def test_unknown_email_still_verifies_a_hash(app, db_with_user, monkeypatch):
     # Da vreme odgovora ne otkriva da li imejl postoji.
     calls = []
     real = auth_service.verify_password
     monkeypatch.setattr(
         auth_service, "verify_password", lambda h, p: calls.append(h) or real(h, p)
     )
-    with pytest.raises(AuthenticationError):
+    with app.app_context(), pytest.raises(AuthenticationError):
         auth_service.login_user("nema@example.com", "x")
     assert len(calls) == 1
 

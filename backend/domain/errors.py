@@ -18,3 +18,15 @@ class AuthenticationError(DomainError):
 
 class PermissionDeniedError(DomainError):
     """403: korisnik nema pravo na ovu akciju."""
+
+
+class TooManyRequestsError(DomainError):
+    """429: previše neuspešnih pokušaja; retry_after je broj sekundi do sledećeg pokušaja."""
+
+    def __init__(self, message: str, retry_after: int):
+        super().__init__(message)
+        self.retry_after = retry_after
+
+
+class ServiceUnavailableError(DomainError):
+    """503: neophodna usluga (npr. Redis) trenutno nije dostupna."""

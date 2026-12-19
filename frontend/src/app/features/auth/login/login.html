@@ -15,7 +15,11 @@
         @if (sessionExpired && !generalError()) {
           <p class="notice" role="status">Sesija je istekla. Prijavite se ponovo.</p>
         }
-        @if (generalError(); as message) {
+        @if (retryIn() > 0) {
+          <p class="alert" role="alert">
+            Previše neuspešnih pokušaja prijave. Pokušajte ponovo za <strong>{{ retryLabel() }}</strong>.
+          </p>
+        } @else if (generalError(); as message) {
           <p class="alert" role="alert">{{ message }}</p>
         }
 
@@ -39,7 +43,7 @@
           @if (errorOf('password'); as e) { <p class="error" role="alert">{{ e }}</p> }
         </div>
 
-        <button type="submit" class="primary" [disabled]="loading()">
+        <button type="submit" class="primary" [disabled]="loading() || retryIn() > 0">
           {{ loading() ? 'Prijava u toku...' : 'Prijavi se' }}
         </button>
 

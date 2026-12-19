@@ -47,7 +47,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
         !req.context.get(SKIP_UNAUTHORIZED_HANDLING);
 
       if (sessionRejected) {
-        auth.logout();
+        auth.clearSession();
         if (!router.url.startsWith('/auth')) {
           void router.navigate(['/auth/login'], {
             queryParams: { returnUrl: router.url, reason: 'expired' },

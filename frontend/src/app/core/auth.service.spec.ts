@@ -81,14 +81,49 @@ describe('AuthService', () => {
     });
   });
 
-  it('logout briše token i korisnika', () => {
+  describe('logout', () => {
+    function loginFirst(): void {
+      service.login({ email: 'ana@example.com', password: 'Lozinka123' }).subscribe();
+      http.expectOne(`${API}/auth/login`).flush({ access_token: 'jwt-token', token_type: 'Bearer', user });
+    }
+
+    it('odmah briše token i korisnika, a serveru šalje odjavu sa starim tokenom', () => {
+      loginFirst();
+
+      service.logout();
+
+      expect(service.token()).toBeNull();
+      expect(service.currentUser()).toBeNull();
+      const req = http.expectOne(`${API}/auth/logout`);
+      expect(req.request.method).toBe('POST');
+      expect(req.request.headers.get('Authorization')).toBe('Bearer jwt-token');
+      req.flush({ message: 'ok' });
+    });
+
+    it('bez tokena ne šalje zahtev', () => {
+      service.logout();
+      http.expectNone(`${API}/auth/logout`);
+    });
+
+    it('greška servera ne sprečava odjavu na klijentu', () => {
+      loginFirst();
+      service.logout();
+      http.expectOne(`${API}/auth/logout`).flush({ error: 'x' }, { status: 503, statusText: 'Unavailable' });
+
+      expect(service.token()).toBeNull();
+      expect(service.currentUser()).toBeNull();
+    });
+  });
+
+  it('clearSession briše sesiju samo na klijentu, bez poziva serveru', () => {
     service.login({ email: 'ana@example.com', password: 'Lozinka123' }).subscribe();
     http.expectOne(`${API}/auth/login`).flush({ access_token: 'jwt-token', token_type: 'Bearer', user });
 
-    service.logout();
+    service.clearSession();
 
     expect(service.token()).toBeNull();
     expect(service.currentUser()).toBeNull();
+    http.expectNone(`${API}/auth/logout`);
   });
 
   describe('restoreSession', () => {

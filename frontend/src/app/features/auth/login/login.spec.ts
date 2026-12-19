@@ -164,6 +164,68 @@ describe('Login', () => {
     http.expectOne(URL).flush(loginResponse);
   });
 
+  describe('blokada posle tri neuspešna pokušaja (429)', () => {
+    const blocked = (retryAfter?: number) => ({
+      error: 'Previše neuspešnih pokušaja prijave. Pokušajte ponovo za 2 min.',
+      ...(retryAfter ? { retry_after: retryAfter } : {}),
+    });
+    const tooMany = { status: 429, statusText: 'Too Many Requests' };
+
+    beforeEach(() => jasmine.clock().install());
+    afterEach(() => jasmine.clock().uninstall());
+
+    it('prikazuje odbrojavanje i onemogućava dugme dok blokada traje', async () => {
+      await setup();
+      fillValid();
+      submit();
+      http.expectOne(URL).flush(blocked(90), tooMany);
+      fixture.detectChanges();
+
+      expect(root.querySelector('.alert')?.textContent).toContain('1:30');
+      expect((root.querySelector('button[type="submit"]') as HTMLButtonElement).disabled).toBeTrue();
+
+      jasmine.clock().tick(30_000);
+      fixture.detectChanges();
+      expect(root.querySelector('.alert')?.textContent).toContain('1:00');
+    });
+
+    it('ne šalje zahtev dok blokada traje', async () => {
+      await setup();
+      fillValid();
+      submit();
+      http.expectOne(URL).flush(blocked(60), tooMany);
+      fixture.detectChanges();
+
+      submit();
+      http.expectNone(URL);
+    });
+
+    it('kad blokada istekne, poruka nestaje i dugme se vraća', async () => {
+      await setup();
+      fillValid();
+      submit();
+      http.expectOne(URL).flush(blocked(3), tooMany);
+      fixture.detectChanges();
+
+      jasmine.clock().tick(3_000);
+      fixture.detectChanges();
+
+      expect(root.querySelector('.alert')).toBeNull();
+      expect((root.querySelector('button[type="submit"]') as HTMLButtonElement).disabled).toBeFalse();
+    });
+
+    it('bez retry_after prikazuje poruku servera', async () => {
+      await setup();
+      fillValid();
+      submit();
+      http.expectOne(URL).flush(blocked(), tooMany);
+      fixture.detectChanges();
+
+      expect(root.querySelector('.alert')?.textContent).toContain('Pokušajte ponovo za 2 min.');
+      expect((root.querySelector('button[type="submit"]') as HTMLButtonElement).disabled).toBeFalse();
+    });
+  });
+
   it('prikazuje obaveštenje kad je sesija istekla', async () => {
     await setup('reason=expired');
     expect(root.querySelector('.notice')?.textContent).toContain('Sesija je istekla');
@@ -181,7 +243,13 @@ describe('Login', () => {
     (root.querySelector('button.secondary') as HTMLButtonElement).click();
     fixture.detectChanges();
 
+    // Server stavlja token na crnu listu; forma se vraća odmah, ne čeka odgovor.
+    const logoutReq = http.expectOne(`${environment.apiUrl}/auth/logout`);
+    expect(logoutReq.request.headers.get('Authorization')).toBe('Bearer jwt-token');
+    logoutReq.flush({ message: 'ok' });
+
     expect(TestBed.inject(AuthService).currentUser()).toBeNull();
+    expect(localStorage.getItem('token')).toBeNull();
     expect(root.querySelector('form')).not.toBeNull();
   });
 });

@@ -69,6 +69,7 @@ describe('authInterceptor', () => {
     http.expectOne(`${API}/locations`).flush({ error: 'x' }, UNAUTHORIZED);
 
     expect(localStorage.getItem('token')).toBeNull();
+    http.expectNone(`${API}/auth/logout`); 
     expect(navigate).toHaveBeenCalledWith(['/auth/login'], {
       queryParams: { returnUrl: '/', reason: 'expired' },
     });

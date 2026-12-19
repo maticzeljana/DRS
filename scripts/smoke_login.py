@@ -6,6 +6,7 @@
 Lozinka seed korisnika je SEED_PASSWORD iz .env (podrazumevano Test1234!).
 """
 import sys
+import time
 
 import requests
 
@@ -66,7 +67,7 @@ check("2b. bez lozinke i heša", "password_hash" not in j, j)
 
 # 3. Pogrešni kredencijali
 r1 = login("author@fishing.local", "pogresna-lozinka")
-r2 = login("nema.takvog@fishing.local")
+r2 = login(f"nema.takvog.{int(time.time())}@fishing.local")  # nov imejl pri svakom pokretanju (blokada posle 3 neuspeha)
 check("3. pogrešna lozinka -> 401", r1.status_code == 401 and "error" in J(r1), r1.text)
 check("3a. nepoznat imejl -> 401", r2.status_code == 401 and "error" in J(r2), r2.text)
 check("3b. ista poruka u oba slučaja (ne otkriva koji imejl postoji)", J(r1) == J(r2), (J(r1), J(r2)))

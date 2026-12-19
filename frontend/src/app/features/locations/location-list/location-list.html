@@ -1,5 +1,10 @@
 <section class="page">
-  <h2>Ribolovne lokacije</h2>
+  <div class="toolbar">
+    <h2>Ribolovne lokacije</h2>
+    @if (auth.hasRole('author')) {
+      <a class="btn" routerLink="/locations/new">+ Dodaj lokaciju</a>
+    }
+  </div>
 
   @if (loading()) {
     <p>Učitavanje…</p>

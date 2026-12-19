@@ -9,7 +9,18 @@
         <img class="cover" [src]="l.image_url" [alt]="l.name" />
       }
       <div class="body">
-        <h2>{{ l.name }}</h2>
+        <div class="toolbar">
+          <h2>{{ l.name }}</h2>
+          @if (isAuthor) {
+            <div class="actions">
+              <a class="btn" [routerLink]="['/locations', l.id, 'edit']">Izmeni</a>
+              <button type="button" class="btn danger" (click)="remove()">Obriši</button>
+            </div>
+          }
+        </div>
+        @if (actionError(); as msg) {
+          <p class="err">{{ msg }}</p>
+        }
         <p class="muted">Autor: {{ l.author_name }}</p>
 
         <div class="badges">

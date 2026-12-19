@@ -1,4 +1,5 @@
 from flask import Blueprint
+from flask_jwt_extended import get_jwt, jwt_required
 
 from backend.api.schemas.auth import LoginSchema, RegisterSchema
 from backend.api.schemas.user import user_schema
@@ -23,3 +24,11 @@ def login():
     data = load_json(login_schema)
     user, token = auth_service.login_user(data["email"], data["password"])
     return {"access_token": token, "token_type": "Bearer", "user": user_schema.dump(user)}
+
+
+@auth_bp.post("/logout")
+@jwt_required()
+def logout():
+    claims = get_jwt()
+    auth_service.logout(claims["jti"], claims["exp"])
+    return {"message": "Uspešno ste se odjavili."}
