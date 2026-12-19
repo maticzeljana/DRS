@@ -1,8 +1,9 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { CatchList } from '../../catches/catch-list/catch-list';
 import { CommentSection } from '../../comments/comment-section/comment-section';
+import { AuthService } from '../../../core/auth.service';
 import { DIFFICULTY_LABELS, Location } from '../location.model';
 import { LocationService } from '../location.service';
 import { apiErrorMessage } from '../location-utils';
@@ -19,10 +20,13 @@ import { apiErrorMessage } from '../location-utils';
 })
 export class LocationDetail implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly locations = inject(LocationService);
+  private readonly auth = inject(AuthService);
 
   protected readonly location = signal<Location | null>(null);
   protected readonly error = signal<string | null>(null);
+  protected readonly actionError = signal<string | null>(null);
   protected readonly difficultyLabels = DIFFICULTY_LABELS;
 
   ngOnInit(): void {
@@ -30,6 +34,23 @@ export class LocationDetail implements OnInit {
     this.locations.get(id).subscribe({
       next: (l) => this.location.set(l),
       error: (err) => this.error.set(apiErrorMessage(err, 'Lokacija nije pronađena.')),
+    });
+  }
+
+  /** Dugmad Izmeni i Obriši vidi samo autor lokacije (server to svakako proverava). */
+  protected get isAuthor(): boolean {
+    return this.location()?.author_id === this.auth.currentUser()?.id;
+  }
+
+  protected remove(): void {
+    const l = this.location();
+    if (!l || !confirm(`Obrisati lokaciju „${l.name}“? Biće obrisani i njeni ulovi i komentari.`)) {
+      return;
+    }
+    this.actionError.set(null);
+    this.locations.delete(l.id).subscribe({
+      next: () => this.router.navigate(['/locations']),
+      error: (err) => this.actionError.set(apiErrorMessage(err, 'Brisanje nije uspelo.')),
     });
   }
 }
