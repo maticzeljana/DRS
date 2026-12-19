@@ -4,6 +4,9 @@
     @if (auth.hasRole('author')) {
       <a class="btn" routerLink="/locations/new">+ Dodaj lokaciju</a>
     }
+    @if (auth.hasRole('angler', 'author')) {
+      <a class="btn" routerLink="/role-requests">Zahtev za ulogu autora</a>
+}
   </div>
 
   @if (loading()) {

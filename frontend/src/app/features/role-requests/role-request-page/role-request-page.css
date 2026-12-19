@@ -1,0 +1,85 @@
+.page {
+  max-width: 720px;
+  margin: 1.5rem auto;
+  padding: 0 1rem;
+  font-family: system-ui, sans-serif;
+}
+
+.back {
+  display: inline-block;
+  margin-bottom: 1rem;
+  color: #1f6feb;
+  text-decoration: none;
+}
+
+.card {
+  padding: 1.5rem;
+  background: #fff;
+  border: 1px solid #d9e2ec;
+  border-radius: 10px;
+}
+
+h2 {
+  margin-top: 0;
+}
+
+.status {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.pending {
+  background: #fff3cd;
+  color: #856404;
+}
+
+.approved {
+  background: #d4edda;
+  color: #155724;
+}
+
+.rejected {
+  background: #f8d7da;
+  color: #721c24;
+}
+
+.rejection-reason {
+  margin: 1rem 0;
+  padding: 1rem;
+  background: #fff5f5;
+  border-left: 3px solid #d64545;
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+
+.rejection-reason p {
+  margin-bottom: 0;
+}
+
+.error {
+  color: #d64545;
+}
+
+.btn {
+  padding: 0.5rem 1rem;
+  margin: 0.5rem 0.5rem 0 0;
+  background: #1f6feb;
+  color: white;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  font: inherit;
+}
+
+.btn.secondary {
+  background: #eef2f6;
+  color: #334e68;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
