@@ -5,6 +5,7 @@ from backend.domain import (
     AuthenticationError,
     ConflictError,
     DomainError,
+    InvalidFieldError,
     NotFoundError,
     PermissionDeniedError,
     ServiceUnavailableError,
@@ -42,6 +43,8 @@ def register_error_handlers(blueprint) -> None:
         )
         body = {"error": err.message}
         headers = {}
+        if isinstance(err, InvalidFieldError):
+            body = {"error": "Neispravni podaci.", "details": {err.field: [err.message]}}
         if isinstance(err, TooManyRequestsError):
             body["retry_after"] = err.retry_after
             headers["Retry-After"] = str(err.retry_after)
