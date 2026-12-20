@@ -36,6 +36,7 @@ export class Layout {
     const u = this.user();
     return u ? `${u.first_name} ${u.last_name}` : '';
   });
+  protected readonly imageUrl = computed(() => this.user()?.image_url ?? null);
   protected readonly initials = computed(() => {
     const u = this.user();
     return u ? `${u.first_name.charAt(0)}${u.last_name.charAt(0)}`.toUpperCase() : '';
@@ -50,6 +51,8 @@ export class Layout {
     if (item.excludes?.some((e) => path === e || path.startsWith(e + '/'))) return false;
     return path === item.path || path.startsWith(item.path + '/');
   }
+
+  protected readonly onProfile = computed(() => this.url().split(/[?#]/)[0] === '/profile');
 
   protected logout(): void {
     this.menuOpen.set(false);

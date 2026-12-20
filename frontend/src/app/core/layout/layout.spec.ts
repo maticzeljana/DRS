@@ -40,6 +40,7 @@ describe('Layout', () => {
           { path: 'locations/:id', component: Dummy },
           { path: 'catches/mine', component: Dummy },
           { path: 'auth/login', component: Dummy },
+          { path: 'profile', component: Dummy },
         ]),
         provideHttpClient(),
         provideHttpClientTesting(),
@@ -93,6 +94,29 @@ describe('Layout', () => {
     expect(root.querySelector('.who strong')?.textContent).toBe('Ana Anić');
     expect(root.querySelector('.avatar')?.textContent?.trim()).toBe('AA');
     expect(root.querySelector('.role')?.textContent).toContain('Administrator');
+  });
+
+  it('prikazuje profilnu sliku umesto inicijala kad je korisnik ima', () => {
+    create('angler');
+    expect(root.querySelector('img.avatar')).toBeNull();
+
+    auth.refreshUser().subscribe();
+    http.expectOne(`${API}/users/me`).flush({ ...userWith('angler'), image_url: 'https://cdn/ja.png' });
+    fixture.detectChanges();
+
+    expect(root.querySelector('img.avatar')?.getAttribute('src')).toBe('https://cdn/ja.png');
+    expect(root.querySelector('span.avatar')).toBeNull();
+  });
+
+  it('ime i slika vode na profil, koji se označava kao aktivan', async () => {
+    create('angler');
+    const link = root.querySelector('a.profile-link') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toBe('/profile');
+    expect(link.classList.contains('active')).toBeFalse();
+
+    await router.navigateByUrl('/profile');
+    fixture.detectChanges();
+    expect(link.classList.contains('active')).toBeTrue();
   });
 
   it('označava aktivnu stavku, i na podstranicama', async () => {

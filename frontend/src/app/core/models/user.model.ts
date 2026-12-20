@@ -21,3 +21,20 @@ export interface User {
   image_url: string | null;
   created_at: string;
 }
+
+export const GENDER_OPTIONS: { value: Gender; label: string }[] = [
+  { value: 'male', label: 'Muški' },
+  { value: 'female', label: 'Ženski' },
+  { value: 'other', label: 'Drugo' },
+];
+
+export interface UpdateProfileRequest {
+  first_name: string;
+  last_name: string;
+  email: string;
+  birth_date: string;
+  gender: Gender;
+  country: string;
+  street: string;
+  street_number: string;
+}

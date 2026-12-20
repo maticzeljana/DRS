@@ -1,0 +1,109 @@
+<main class="page">
+  @if (user(); as u) {
+    <section class="card header" aria-label="Profilna slika">
+      @if (u.image_url) {
+        <img class="photo" [src]="u.image_url" alt="Profilna slika" />
+      } @else {
+        <span class="photo initials" aria-hidden="true">{{ initials() }}</span>
+      }
+      <div class="identity">
+        <h1>{{ u.first_name }} {{ u.last_name }}</h1>
+        <p class="meta">{{ u.email }} · <span class="role">{{ roleLabel() }}</span></p>
+        <p class="meta">Član od {{ memberSince() }}</p>
+
+        <div class="photo-actions">
+          <label class="btn secondary" [class.disabled]="imageBusy()">
+            {{ imageBusy() ? 'Slanje...' : (u.image_url ? 'Promeni sliku' : 'Dodaj sliku') }}
+            <input id="photo-input" type="file" accept="image/jpeg,image/png,image/webp"
+              [disabled]="imageBusy()" (change)="onFileSelected($event)" />
+          </label>
+          @if (u.image_url) {
+            <button type="button" class="btn link" [disabled]="imageBusy()" (click)="removeImage()">Ukloni sliku</button>
+          }
+        </div>
+        @if (imageError(); as e) { <p class="error" role="alert">{{ e }}</p> }
+        <p class="hint">JPEG, PNG ili WEBP, najviše 5 MB.</p>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="profile-title">
+      <h2 id="profile-title">Podaci profila</h2>
+
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        @if (generalError(); as message) { <p class="alert" role="alert">{{ message }}</p> }
+        @if (saved()) { <p class="success" role="status">Profil je sačuvan.</p> }
+
+        <div class="row">
+          <div class="field">
+            <label for="first_name">Ime</label>
+            <input id="first_name" type="text" formControlName="first_name" autocomplete="given-name"
+              [attr.aria-invalid]="!!errorOf('first_name')" />
+            @if (errorOf('first_name'); as e) { <p class="error" role="alert">{{ e }}</p> }
+          </div>
+          <div class="field">
+            <label for="last_name">Prezime</label>
+            <input id="last_name" type="text" formControlName="last_name" autocomplete="family-name"
+              [attr.aria-invalid]="!!errorOf('last_name')" />
+            @if (errorOf('last_name'); as e) { <p class="error" role="alert">{{ e }}</p> }
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="email">Imejl</label>
+          <input id="email" type="email" formControlName="email" autocomplete="email"
+            [attr.aria-invalid]="!!errorOf('email')" />
+          @if (errorOf('email'); as e) { <p class="error" role="alert">{{ e }}</p> }
+        </div>
+
+        <div class="row">
+          <div class="field">
+            <label for="birth_date">Datum rođenja</label>
+            <input id="birth_date" type="date" formControlName="birth_date" [max]="today"
+              autocomplete="bday" [attr.aria-invalid]="!!errorOf('birth_date')" />
+            @if (errorOf('birth_date'); as e) { <p class="error" role="alert">{{ e }}</p> }
+          </div>
+          <div class="field">
+            <label for="gender">Pol</label>
+            <select id="gender" formControlName="gender" [attr.aria-invalid]="!!errorOf('gender')">
+              @for (g of genders; track g.value) {
+                <option [value]="g.value">{{ g.label }}</option>
+              }
+            </select>
+            @if (errorOf('gender'); as e) { <p class="error" role="alert">{{ e }}</p> }
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="country">Država</label>
+          <input id="country" type="text" formControlName="country" autocomplete="country-name"
+            [attr.aria-invalid]="!!errorOf('country')" />
+          @if (errorOf('country'); as e) { <p class="error" role="alert">{{ e }}</p> }
+        </div>
+
+        <div class="row street">
+          <div class="field">
+            <label for="street">Ulica</label>
+            <input id="street" type="text" formControlName="street" autocomplete="address-line1"
+              [attr.aria-invalid]="!!errorOf('street')" />
+            @if (errorOf('street'); as e) { <p class="error" role="alert">{{ e }}</p> }
+          </div>
+          <div class="field">
+            <label for="street_number">Broj</label>
+            <input id="street_number" type="text" formControlName="street_number"
+              [attr.aria-invalid]="!!errorOf('street_number')" />
+            @if (errorOf('street_number'); as e) { <p class="error" role="alert">{{ e }}</p> }
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn secondary" [disabled]="saving() || form.pristine" (click)="cancel()">Odustani</button>
+          <button type="submit" class="btn primary" [disabled]="saving() || form.pristine">
+            {{ saving() ? 'Čuvanje...' : 'Sačuvaj izmene' }}
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <app-password-form />
+  }
+</main>

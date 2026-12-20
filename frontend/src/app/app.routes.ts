@@ -58,6 +58,10 @@ export const routes: Routes = [
           ).then((m) => m.AdminRoleRequests),
       },
       {
+        path: 'profile',
+        loadChildren: () => import('./features/profile/profile.routes').then((m) => m.PROFILE_ROUTES),
+      },
+      {
         path: 'forbidden',
         loadComponent: () =>
           import('./core/pages/forbidden').then((m) => m.Forbidden),

@@ -30,3 +30,12 @@ class TooManyRequestsError(DomainError):
 
 class ServiceUnavailableError(DomainError):
     """503: neophodna usluga (npr. Redis) trenutno nije dostupna."""
+
+
+class InvalidFieldError(DomainError):
+    """400: vrednost jednog polja je neispravna (npr. pogrešna trenutna lozinka). Klijent dobija
+    {"error": ..., "details": {polje: [poruka]}}. Namerno nije 401, jer 401 znači istek sesije."""
+
+    def __init__(self, field: str, message: str):
+        super().__init__(message)
+        self.field = field

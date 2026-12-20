@@ -28,3 +28,8 @@ export interface LoginResponse {
   token_type: 'Bearer';
   user: User;
 }
+
+export interface ChangePasswordRequest {
+  current_password: string;
+  new_password: string;
+}

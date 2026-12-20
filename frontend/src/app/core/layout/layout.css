@@ -52,6 +52,17 @@ nav a:hover { background: #eef5f8; }
 nav a.active { background: #e0eff5; color: var(--accent); font-weight: 600; }
 
 .user { display: flex; align-items: center; gap: 0.6rem; }
+.profile-link {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.2rem 0.5rem 0.2rem 0.2rem;
+  border-radius: 999px;
+  color: inherit;
+  text-decoration: none;
+}
+.profile-link:hover, .profile-link.active { background: #eef5f8; }
+img.avatar { object-fit: cover; }
 .avatar {
   width: 34px;
   height: 34px;

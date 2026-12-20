@@ -17,11 +17,18 @@
 
       @if (user()) {
         <div class="user">
-          <span class="avatar" aria-hidden="true">{{ initials() }}</span>
-          <span class="who">
-            <strong>{{ fullName() }}</strong>
-            <small class="role">{{ roleLabel() }}</small>
-          </span>
+          <a class="profile-link" routerLink="/profile" aria-label="Moj profil"
+            [class.active]="onProfile()" (click)="menuOpen.set(false)">
+            @if (imageUrl(); as src) {
+              <img class="avatar" [src]="src" alt="" />
+            } @else {
+              <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+            }
+            <span class="who">
+              <strong>{{ fullName() }}</strong>
+              <small class="role">{{ roleLabel() }}</small>
+            </span>
+          </a>
           <button type="button" class="logout" (click)="logout()">Odjavi se</button>
         </div>
       }

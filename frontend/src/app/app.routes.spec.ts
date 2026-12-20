@@ -94,6 +94,14 @@ describe('rute aplikacije (guard-ovi i layout)', () => {
     expect(page().querySelector('app-location-form')).not.toBeNull();
   });
 
+  it('prijavljen korisnik otvara svoj profil sa popunjenim podacima', async () => {
+    loginAs('author');
+    await harness.navigateByUrl('/profile');
+    answerPageRequests();
+    expect(page().querySelector('app-profile')).not.toBeNull();
+    expect((page().querySelector('#first_name') as HTMLInputElement).value).toBe('Ana');
+  });
+
   it('nepoznata adresa prikazuje stranicu „nije pronađena“ unutar layout-a', async () => {
     loginAs('angler');
     await harness.navigateByUrl('/nema-takve-stranice');
