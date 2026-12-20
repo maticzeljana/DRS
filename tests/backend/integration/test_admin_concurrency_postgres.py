@@ -15,6 +15,8 @@ from backend.infra.persistence.models import User
 from backend.infra.persistence.models.role_request import RoleRequest
 from backend.services import role_request_service
 
+from sqlalchemy.exc import IntegrityError
+
 
 POSTGRES_URL = os.getenv("DRS_TEST_POSTGRES_URL")
 
@@ -209,3 +211,64 @@ def test_concurrent_admin_decisions(
             pytest.fail("Unexpected request status")
 
     email_sender.assert_called_once()
+
+
+def test_postgres_prevents_duplicate_pending_requests(
+    postgres_app,
+    test_records,
+):
+    _, _, angler_id, _ = test_records
+
+    with postgres_app.app_context():
+        duplicate = RoleRequest(
+            user_id=angler_id,
+            status="pending",
+        )
+
+        db.session.add(duplicate)
+
+        with pytest.raises(IntegrityError) as exc:
+            db.session.commit()
+
+        db.session.rollback()
+
+        assert exc.value.orig.diag.constraint_name == (
+            "uq_role_requests_pending_user_id"
+        )
+
+        assert RoleRequest.query.filter_by(
+            user_id=angler_id,
+            status="pending",
+        ).count() == 1
+
+
+def test_postgres_allows_multiple_historical_requests(
+    postgres_app,
+    test_records,
+):
+    _, _, angler_id, _ = test_records
+
+    with postgres_app.app_context():
+        db.session.add_all([
+            RoleRequest(
+                user_id=angler_id,
+                status="rejected",
+                reject_reason="First rejection",
+            ),
+            RoleRequest(
+                user_id=angler_id,
+                status="rejected",
+                reject_reason="Second rejection",
+            ),
+        ])
+
+        db.session.commit()
+
+        assert RoleRequest.query.filter_by(
+            user_id=angler_id,
+        ).count() == 3
+
+        assert RoleRequest.query.filter_by(
+            user_id=angler_id,
+            status="pending",
+        ).count() == 1

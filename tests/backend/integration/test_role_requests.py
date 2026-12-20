@@ -15,7 +15,7 @@ from backend.services import role_request_service
 from unittest.mock import MagicMock
 
 from backend.infra.notifications.email import EmailSubmissionError
-
+from sqlalchemy.exc import IntegrityError
 
 URL = "/api/role-requests"
 MY_URL = f"{URL}/me"
@@ -689,3 +689,62 @@ def test_failed_admin_commit_rolls_back(
         assert user.role == "angler"
 
     email_sender.assert_not_called()
+
+
+def test_database_prevents_duplicate_pending_requests(app):
+    with app.app_context():
+        first = RoleRequest(
+            user_id=1,
+            status="pending",
+        )
+
+        db.session.add(first)
+        db.session.commit()
+
+        second = RoleRequest(
+            user_id=1,
+            status="pending",
+        )
+
+        db.session.add(second)
+
+        with pytest.raises(IntegrityError):
+            db.session.commit()
+
+        db.session.rollback()
+
+        assert RoleRequest.query.filter_by(
+            user_id=1,
+            status="pending",
+        ).count() == 1
+
+
+def test_database_allows_multiple_historical_requests(app):
+    with app.app_context():
+        db.session.add_all([
+            RoleRequest(
+                user_id=1,
+                status="rejected",
+                reject_reason="First rejection",
+            ),
+            RoleRequest(
+                user_id=1,
+                status="rejected",
+                reject_reason="Second rejection",
+            ),
+            RoleRequest(
+                user_id=1,
+                status="pending",
+            ),
+        ])
+
+        db.session.commit()
+
+        assert RoleRequest.query.filter_by(
+            user_id=1,
+        ).count() == 3
+
+        assert RoleRequest.query.filter_by(
+            user_id=1,
+            status="pending",
+        ).count() == 1

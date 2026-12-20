@@ -8,6 +8,16 @@ from backend.domain.role_request_status import RoleRequestStatus
 
 class RoleRequest(db.Model):
     __tablename__ = "role_requests"
+    
+    __table_args__ = (
+        db.Index(
+            "uq_role_requests_pending_user_id",
+            "user_id",
+            unique=True,
+            postgresql_where=db.text("status = 'pending'"),
+            sqlite_where=db.text("status = 'pending'"),
+        ),
+    )
 
     id = db.Column(db.Integer, primary_key=True)
 

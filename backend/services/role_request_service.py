@@ -19,6 +19,7 @@ from backend.domain import (
     UserRole,
 )
 import logging
+from sqlalchemy.exc import IntegrityError
 
 from backend.infra.notifications.email import (
     EmailSubmissionError,
@@ -66,6 +67,22 @@ def submit_request(user_id: int) -> RoleRequest:
 
         db.session.add(role_request)
         db.session.commit()
+
+    except IntegrityError as exc:
+        db.session.rollback()
+
+        constraint_name = getattr(
+            getattr(exc.orig, "diag", None),
+            "constraint_name",
+            None,
+        )
+
+        if constraint_name == "uq_role_requests_pending_user_id":
+            raise ConflictError(
+                "Već imate zahtev koji čeka obradu."
+            ) from exc
+
+        raise
 
     except Exception:
         db.session.rollback()
