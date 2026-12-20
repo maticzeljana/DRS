@@ -4,8 +4,8 @@ import { Observable, catchError, firstValueFrom, map, of, tap } from 'rxjs';
 
 import { environment } from '../../environments/environment';
 import { SKIP_UNAUTHORIZED_HANDLING } from './http-context';
-import { LoginRequest, LoginResponse, RegisterRequest } from './models/auth.model';
-import { User, UserRole } from './models/user.model';
+import { ChangePasswordRequest, LoginRequest, LoginResponse, RegisterRequest } from './models/auth.model';
+import { UpdateProfileRequest, User, UserRole } from './models/user.model';
 
 const TOKEN_KEY = 'token';
 
@@ -50,7 +50,35 @@ export class AuthService {
       .subscribe({ error: () => undefined });
   }
 
-  /** Briše token i korisnika samo na klijentu (bez poziva serveru). */
+  updateProfile(payload: UpdateProfileRequest): Observable<User> {
+    return this.http
+      .put<User>(`${environment.apiUrl}/users/me`, payload)
+      .pipe(tap((user) => this.user.set(user)));
+  }
+
+  uploadProfileImage(file: File): Observable<User> {
+    const form = new FormData();
+    form.append('image', file);
+    return this.http
+      .put<User>(`${environment.apiUrl}/users/me/image`, form)
+      .pipe(tap((user) => this.user.set(user)));
+  }
+
+  removeProfileImage(): Observable<User> {
+    return this.http
+      .delete<User>(`${environment.apiUrl}/users/me/image`)
+      .pipe(tap((user) => this.user.set(user)));
+  }
+
+  changePassword(payload: ChangePasswordRequest): Observable<void> {
+    return this.http
+      .put<{ access_token: string }>(`${environment.apiUrl}/users/me/password`, payload)
+      .pipe(
+        tap((res) => this.saveToken(res.access_token)),
+        map(() => undefined),
+      );
+  }
+
   clearSession(): void {
     try {
       localStorage.removeItem(TOKEN_KEY);

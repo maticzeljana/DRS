@@ -27,6 +27,10 @@ export const routes: Routes = [
           import('./features/locations/locations.routes').then((m) => m.LOCATIONS_ROUTES),
       },
       {
+        path: 'profile',
+        loadChildren: () => import('./features/profile/profile.routes').then((m) => m.PROFILE_ROUTES),
+      },
+      {
         path: 'forbidden',
         loadComponent: () => import('./core/pages/forbidden').then((m) => m.Forbidden),
       },

@@ -126,6 +126,82 @@ describe('AuthService', () => {
     http.expectNone(`${API}/auth/logout`);
   });
 
+  describe('profil', () => {
+    const update = {
+      first_name: 'Marija', last_name: 'Marić', email: 'marija@example.com', birth_date: '1995-05-05',
+      gender: 'other' as const, country: 'Hrvatska', street: 'Nova', street_number: '22b',
+    };
+
+    it('updateProfile šalje PUT /users/me i postavlja ažuriranog korisnika', () => {
+      let result: User | undefined;
+      service.updateProfile(update).subscribe((u) => (result = u));
+
+      const req = http.expectOne(`${API}/users/me`);
+      expect(req.request.method).toBe('PUT');
+      expect(req.request.body).toEqual(update);
+      req.flush({ ...user, ...update });
+
+      expect(result?.first_name).toBe('Marija');
+      expect(service.currentUser()?.email).toBe('marija@example.com');
+    });
+
+    it('uploadProfileImage šalje fajl kao multipart u polju "image"', () => {
+      const file = new File(['x'], 'ja.png', { type: 'image/png' });
+      service.uploadProfileImage(file).subscribe();
+
+      const req = http.expectOne(`${API}/users/me/image`);
+      expect(req.request.method).toBe('PUT');
+      expect((req.request.body as FormData).get('image')).toBe(file);
+      req.flush({ ...user, image_url: 'https://cdn/ja.png' });
+
+      expect(service.currentUser()?.image_url).toBe('https://cdn/ja.png');
+    });
+
+    it('removeProfileImage šalje DELETE i briše sliku trenutnog korisnika', () => {
+      service.removeProfileImage().subscribe();
+      const req = http.expectOne(`${API}/users/me/image`);
+      expect(req.request.method).toBe('DELETE');
+      req.flush({ ...user, image_url: null });
+
+      expect(service.currentUser()?.image_url).toBeNull();
+    });
+
+    it('greška pri izmeni ne menja trenutnog korisnika', () => {
+      localStorage.setItem('token', 'jwt-token');
+      service.restoreSession();
+      http.expectOne(`${API}/users/me`).flush(user);
+
+      service.updateProfile(update).subscribe({ error: () => undefined });
+      http.expectOne(`${API}/users/me`).flush({ error: 'x' }, { status: 409, statusText: 'Conflict' });
+
+      expect(service.currentUser()?.first_name).toBe('Ana');
+    });
+  });
+
+  describe('changePassword', () => {
+    it('šalje PUT /users/me/password i čuva novi token', () => {
+      localStorage.setItem('token', 'stari-token');
+      let done = false;
+      service.changePassword({ current_password: 'Stara1234', new_password: 'Nova12345' }).subscribe(() => (done = true));
+
+      const req = http.expectOne(`${API}/users/me/password`);
+      expect(req.request.method).toBe('PUT');
+      expect(req.request.body).toEqual({ current_password: 'Stara1234', new_password: 'Nova12345' });
+      req.flush({ message: 'ok', access_token: 'novi-token', token_type: 'Bearer' });
+
+      expect(done).toBeTrue();
+      expect(service.token()).toBe('novi-token');
+    });
+
+    it('pri grešci zadržava postojeći token', () => {
+      localStorage.setItem('token', 'stari-token');
+      service.changePassword({ current_password: 'x', new_password: 'Nova12345' }).subscribe({ error: () => undefined });
+      http.expectOne(`${API}/users/me/password`).flush({ error: 'x' }, { status: 400, statusText: 'Bad Request' });
+
+      expect(service.token()).toBe('stari-token');
+    });
+  });
+
   describe('refreshUser', () => {
     it('učitava svežeg korisnika i postavlja ga kao trenutnog', () => {
       let result: User | null | undefined;
