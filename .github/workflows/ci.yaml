@@ -8,30 +8,75 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U ci -d ci"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DATABASE_URL: postgresql+psycopg://ci:ci@localhost:5432/ci
+      DRS_TEST_POSTGRES_URL: postgresql+psycopg://ci:ci@localhost:5432/ci
+      JWT_SECRET_KEY: ci-only-secret-ci-only-secret-ci-only
+      REDIS_URL: redis://localhost:6379/0
+
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -r backend/requirements-dev.txt
-      - run: python -c "from backend.bootstrap import create_app; create_app()"
-        env:
-          DATABASE_URL: postgresql+psycopg://ci:ci@localhost:5432/ci
-          JWT_SECRET_KEY: ci-only-secret-ci-only-secret-ci-only
-      - run: pytest tests/backend/unit
+
+      - name: Install backend dependencies
+        run: pip install -r backend/requirements-dev.txt
+
+      - name: Apply database migrations
+        run: python -m flask --app backend.run db upgrade
+
+      - name: Check migration consistency
+        run: python -m flask --app backend.run db check
+
+      - name: Run backend unit tests
+        run: python -m pytest tests/backend/unit -v
+
+      - name: Run role request integration tests
+        run: python -m pytest tests/backend/integration/test_role_requests.py -v
+
+      - name: Run PostgreSQL concurrency and constraint tests
+        run: python -m pytest tests/backend/integration/test_admin_concurrency_postgres.py -v
 
   frontend:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm ci
+
+      - name: Install frontend dependencies
+        run: npm ci
         working-directory: frontend
-      - run: npm run build
+
+      - name: Build frontend
+        run: npm run build
+        working-directory: frontend
+
+      - name: Run frontend tests
+        run: npm test -- --watch=false --browsers=ChromeHeadless
         working-directory: frontend

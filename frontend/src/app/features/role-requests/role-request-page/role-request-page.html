@@ -1,0 +1,104 @@
+<section class="page">
+  <a class="back" routerLink="/locations">
+    ← Nazad na lokacije
+  </a>
+
+  <div class="card">
+    <h2>Zahtev za ulogu autora</h2>
+
+    @if (error(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
+
+    @if (loading()) {
+      <p>Učitavanje...</p>
+    } @else if (!loadFailed()) {
+      @if (roleRequest(); as request) {
+        <div class="request-details">
+          <p>
+            Datum podnošenja:
+            <strong>
+              {{ request.created_at | date: 'dd.MM.yyyy. HH:mm' }}
+            </strong>
+          </p>
+
+          @switch (request.status) {
+            @case ('pending') {
+              <span class="status pending">
+                Na čekanju
+              </span>
+
+              <p>
+                Vaš zahtev je poslat i čeka odluku administratora.
+              </p>
+            }
+
+            @case ('approved') {
+              <span class="status approved">
+                Odobren
+              </span>
+
+              <p>
+                Vaš zahtev je odobren. Sada možete dodavati
+                ribolovne lokacije.
+              </p>
+            }
+
+            @case ('rejected') {
+              <span class="status rejected">
+                Odbijen
+              </span>
+
+              <p>Vaš zahtev je odbijen.</p>
+
+              @if (request.reject_reason; as reason) {
+                <div class="rejection-reason">
+                  <strong>Razlog odbijanja:</strong>
+                  <p>{{ reason }}</p>
+                </div>
+              }
+            }
+          }
+        </div>
+      } @else {
+        @if (auth.hasRole('angler')) {
+          <p>
+            Još niste podneli zahtev za ulogu autora.
+            Podnesite zahtev ako želite da dodajete
+            ribolovne lokacije.
+          </p>
+        } @else if (auth.hasRole('author')) {
+          <p>Već imate ulogu autora.</p>
+        } @else {
+          <p>Ova opcija je namenjena ribolovcima.</p>
+        }
+      }
+
+      @if (canSubmit() || submitting()) {
+        <button
+          class="btn"
+          type="button"
+          [disabled]="submitting()"
+          (click)="submit()"
+        >
+          @if (submitting()) {
+            Slanje...
+          } @else if (roleRequest()?.status === 'rejected') {
+            Podnesi novi zahtev
+          } @else {
+            Podnesi zahtev
+          }
+        </button>
+      }
+    }
+
+    <button
+      class="btn secondary"
+      type="button"
+      [disabled]="loading() || submitting()"
+      (click)="load()"
+    >
+      Osveži status
+    </button>
+  </div>
+</section>

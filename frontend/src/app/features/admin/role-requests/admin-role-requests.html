@@ -1,0 +1,138 @@
+<section class="page">
+  <a class="back" routerLink="/locations">
+    ← Nazad na lokacije
+  </a>
+
+  <div class="toolbar">
+    <h2>Zahtevi za ulogu autora</h2>
+
+    <button
+      type="button"
+      class="btn secondary"
+      [disabled]="loading() || busyId() !== null"
+      (click)="load()"
+    >
+      Osveži
+    </button>
+  </div>
+
+  @if (error(); as message) {
+    <p class="message error" role="alert">
+      {{ message }}
+    </p>
+  }
+
+  @if (success(); as message) {
+    <p class="message success" role="status">
+      {{ message }}
+    </p>
+  }
+
+  @if (loading()) {
+    <p>Učitavanje...</p>
+  } @else if (!loadFailed()) {
+    <p class="count">
+      Zahtevi na čekanju: {{ requests().length }}
+    </p>
+
+    <div class="request-list">
+      @for (request of requests(); track request.id) {
+        <article class="request-card">
+          <div class="request-header">
+            <div>
+              <h3>
+                {{ request.first_name }} {{ request.last_name }}
+              </h3>
+
+              <p class="email">{{ request.email }}</p>
+            </div>
+
+            <span class="status pending">
+              Na čekanju
+            </span>
+          </div>
+
+          <p class="date">
+            Datum podnošenja:
+            {{ request.created_at | date: 'dd.MM.yyyy. HH:mm' }}
+          </p>
+
+          @if (rejectingId() === request.id) {
+            <div class="rejection-form">
+              <label [attr.for]="'reason-' + request.id">
+                Razlog odbijanja
+              </label>
+
+              <textarea
+                [id]="'reason-' + request.id"
+                rows="4"
+                maxlength="2000"
+                placeholder="Unesite razlog odbijanja..."
+                [value]="rejectReason()"
+                [disabled]="busyId() !== null"
+                (input)="updateReason($event)"
+                required
+              ></textarea>
+
+              <small>
+                {{ rejectReason().length }}/2000 karaktera
+              </small>
+
+              <div class="actions">
+                <button
+                  class="btn danger"
+                  type="button"
+                  [disabled]="
+                    !rejectReason().trim() ||
+                    rejectReason().length > 2000 ||
+                    busyId() !== null
+                  "
+                  (click)="reject()"
+                >
+                  Potvrdi odbijanje
+                </button>
+
+                <button
+                  class="btn secondary"
+                  type="button"
+                  [disabled]="busyId() !== null"
+                  (click)="cancelReject()"
+                >
+                  Otkaži
+                </button>
+              </div>
+            </div>
+          } @else {
+            <div class="actions">
+              <button
+                type="button"
+                class="btn approve"
+                [disabled]="busyId() !== null"
+                (click)="approve(request)"
+              >
+                Odobri
+              </button>
+
+              <button
+                type="button"
+                class="btn danger"
+                [disabled]="busyId() !== null"
+                (click)="startReject(request.id)"
+              >
+                Odbij
+              </button>
+            </div>
+          }
+
+          @if (busyId() === request.id) {
+            <p class="muted">Obrada zahteva...</p>
+          }
+        </article>
+      } @empty {
+        <div class="empty">
+          Trenutno nema zahteva na čekanju.
+        </div>
+      }
+    </div>
+  }
+</section>

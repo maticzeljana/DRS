@@ -15,8 +15,8 @@ import { apiErrorMessage } from '../location-utils';
 })
 export class LocationList {
   private readonly locations = inject(LocationService);
-  private readonly auth = inject(AuthService);
-
+ 
+  protected readonly auth = inject(AuthService);
   protected readonly items = signal<Location[]>([]);
   protected readonly loading = signal(true);
   protected readonly error = signal<string | null>(null);
