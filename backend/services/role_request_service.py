@@ -21,9 +21,8 @@ from backend.domain import (
 import logging
 from sqlalchemy.exc import IntegrityError
 
-from backend.infra.notifications.email import (
-    EmailSubmissionError,
-    send_email,
+from backend.infra.persistence.models.role_request_email import (
+    RoleRequestEmail,
 )
 
 logger = logging.getLogger(__name__)
@@ -219,27 +218,24 @@ def approve_request(
 
         user.role = UserRole.AUTHOR.value
 
-        recipient = user.email
-
+        _queue_decision_email(
+            request_id=role_request.id,
+            recipient=user.email,
+            subject="Zahtev za ulogu autora je odobren",
+            body=(
+                "Poštovani,\n\n"
+                "Vaš zahtev za ulogu autora je odobren.\n"
+                "Sada možete dodavati i upravljati svojim "
+                "ribolovnim lokacijama.\n\n"
+                "Srdačan pozdrav,\n"
+                "DRS tim"
+            ),
+        )
         db.session.commit()
 
     except Exception:
         db.session.rollback()
         raise
-
-    _send_decision_email(
-        request_id=request_id,
-        recipient=recipient,
-        subject="Zahtev za ulogu autora je odobren",
-        body=(
-            "Poštovani,\n\n"
-            "Vaš zahtev za ulogu autora je odobren.\n"
-            "Sada možete dodavati i upravljati svojim "
-            "ribolovnim lokacijama.\n\n"
-            "Srdačan pozdrav,\n"
-            "DRS tim"
-        ),
-    )
 
     return role_request
 
@@ -273,7 +269,19 @@ def reject_request(
         role_request.status = RoleRequestStatus.REJECTED.value
         role_request.reject_reason = reason
 
-        recipient = user.email
+        _queue_decision_email(
+            request_id=role_request.id,
+            recipient=user.email,
+            subject="Zahtev za ulogu autora je odbijen",
+            body=(
+                "Poštovani,\n\n"
+                "Vaš zahtev za ulogu autora je odbijen.\n\n"
+                f"Razlog odbijanja: {reason}\n\n"
+                "Možete podneti novi zahtev putem aplikacije.\n\n"
+                "Srdačan pozdrav,\n"
+                "DRS tim"
+            ),
+        )
 
         db.session.commit()
 
@@ -281,45 +289,23 @@ def reject_request(
         db.session.rollback()
         raise
 
-    _send_decision_email(
-        request_id=request_id,
-        recipient=recipient,
-        subject="Zahtev za ulogu autora je odbijen",
-        body=(
-            "Poštovani,\n\n"
-            "Vaš zahtev za ulogu autora je odbijen.\n\n"
-            f"Razlog odbijanja: {reason}\n\n"
-            "Možete podneti novi zahtev putem aplikacije.\n\n"
-            "Srdačan pozdrav,\n"
-            "DRS tim"
-        ),
-    )
-
     return role_request
 
-def _send_decision_email(
+def _queue_decision_email(
     request_id: int,
     recipient: str,
     subject: str,
     body: str,
 ) -> None:
-    """Start an email notification for an admin decision."""
+    """Store an email notification in the current transaction."""
 
-    try:
-        job_id = send_email(
-            to=recipient,
-            subject=subject,
-            body=body,
-        )
+    notification = RoleRequestEmail(
+        role_request_id=request_id,
+        recipient=recipient,
+        subject=subject,
+        body=body,
+        status="pending",
+        attempts=0,
+    )
 
-        logger.info(
-            "Email posao %s pokrenut za zahtev %s",
-            job_id,
-            request_id,
-        )
-
-    except EmailSubmissionError:
-        logger.exception(
-            "Slanje imejla nije pokrenuto za zahtev %s",
-            request_id,
-        )
+    db.session.add(notification)

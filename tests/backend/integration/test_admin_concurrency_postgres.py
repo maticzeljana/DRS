@@ -2,7 +2,6 @@ import os
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from threading import Barrier
-from unittest.mock import MagicMock
 from uuid import uuid4
 
 import pytest
@@ -16,6 +15,10 @@ from backend.infra.persistence.models.role_request import RoleRequest
 from backend.services import role_request_service
 
 from sqlalchemy.exc import IntegrityError
+
+from backend.infra.persistence.models.role_request_email import (
+    RoleRequestEmail,
+)
 
 
 POSTGRES_URL = os.getenv("DRS_TEST_POSTGRES_URL")
@@ -124,18 +127,9 @@ def test_records(postgres_app):
 def test_concurrent_admin_decisions(
     postgres_app,
     test_records,
-    monkeypatch,
     actions,
 ):
     admin1_id, admin2_id, angler_id, request_id = test_records
-
-    email_sender = MagicMock(return_value="test-email-job")
-
-    monkeypatch.setattr(
-        role_request_service,
-        "send_email",
-        email_sender,
-    )
 
     barrier = Barrier(2, timeout=10)
 
@@ -210,7 +204,25 @@ def test_concurrent_admin_decisions(
         else:
             pytest.fail("Unexpected request status")
 
-    email_sender.assert_called_once()
+        # Exactly one notification must be queued.
+        notifications = RoleRequestEmail.query.filter_by(
+            role_request_id=request_id,
+        ).all()
+
+        assert len(notifications) == 1
+
+        notification = notifications[0]
+
+        assert notification.status == "pending"
+        assert notification.attempts == 0
+        assert notification.recipient == user.email
+        assert notification.sent_at is None
+        assert notification.last_error is None
+
+        if winning_status == "approved":
+            assert "odobren" in notification.subject.lower()
+        else:
+            assert "Test rejection reason" in notification.body
 
 
 def test_postgres_prevents_duplicate_pending_requests(
@@ -224,6 +236,11 @@ def test_postgres_prevents_duplicate_pending_requests(
             user_id=angler_id,
             status="pending",
         )
+
+        assert RoleRequest.query.filter_by(
+            user_id=angler_id,
+            status="pending",
+        ).count() == 1
 
         db.session.add(duplicate)
 

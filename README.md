@@ -158,13 +158,95 @@ npm start
 
 The application is available at http://localhost:4200.
 
-### 6. Stopping
+### 6. Role request email worker
+
+Role request approval and rejection notifications use a
+transactional outbox stored in PostgreSQL.
+
+Configure the SMTP settings in `.env` before starting the worker:
+
+- `SMTP_HOST`
+- `SMTP_PORT`
+- `SMTP_USERNAME`
+- `SMTP_PASSWORD`
+- `SMTP_FROM`
+- `SMTP_USE_TLS`
+- `SMTP_USE_SSL`
+
+With the virtual environment active, open a separate terminal
+from the project root and run:
+
+```bash
+python -m backend.worker.role_request_email_worker
+```
+
+The worker must remain running to deliver role request notifications.
+
+- Admin decisions and notification records are saved in the same database transaction.
+- Notifications remain stored when the worker is offline.
+- Temporary delivery failures are retried automatically with exponential backoff.
+- After five unsuccessful attempts, the notification is marked as failed.
+- Email delivery failures do not undo completed admin decisions.
+
+Notification status and delivery attempts are stored in the
+`role_request_emails` table.
+
+The outbox provides persistent delivery attempts, but duplicate
+emails are possible if the worker crashes after SMTP accepts
+a message and before the database transaction commits.
+
+### 7. Stopping
 
 ```
 docker compose down
 ```
 
 Add `-v` to also delete the database data.
+
+## Testing
+
+Install backend development dependencies:
+
+```bash
+pip install -r backend/requirements-dev.txt
+```
+
+### Backend unit and role request integration tests
+
+```bash
+python -m pytest tests/backend/unit -v
+python -m pytest tests/backend/integration/test_role_requests.py -v
+```
+
+### PostgreSQL integration tests
+
+Set `DRS_TEST_POSTGRES_URL` to the connection URL of a migrated
+PostgreSQL test database before running:
+
+```bash
+python -m pytest tests/backend/integration/test_admin_concurrency_postgres.py -v
+```
+
+These tests verify concurrent admin decisions, database uniqueness
+constraints and notification persistence.
+
+The email worker must be stopped during these tests.
+
+### Frontend tests
+
+From the frontend directory:
+
+```bash
+npm ci
+npm test -- --watch=false --browsers=ChromeHeadless
+npm run build
+```
+
+### Continuous integration
+
+GitHub Actions automatically runs backend unit tests, role request
+integration tests, PostgreSQL concurrency tests, database migration
+checks, frontend tests and the frontend production build.
 
 ## Team Workflow
 
