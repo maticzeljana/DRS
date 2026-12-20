@@ -8,6 +8,8 @@ from .comments import comments_bp
 from .errors import register_error_handlers
 from .locations import favorites_bp, locations_bp
 from .users import users_bp
+from .role_requests import role_requests_bp
+from .admin import admin_bp
 
 api = Blueprint("api", __name__, url_prefix="/api")
 register_error_handlers(api)
@@ -23,7 +25,8 @@ api.register_blueprint(favorites_bp)
 api.register_blueprint(auth_bp)
 api.register_blueprint(comments_bp)
 api.register_blueprint(users_bp)
-
+api.register_blueprint(role_requests_bp)
+api.register_blueprint(admin_bp)
 
 @api.errorhandler(ImageValidationError)
 def handle_image_validation(e):

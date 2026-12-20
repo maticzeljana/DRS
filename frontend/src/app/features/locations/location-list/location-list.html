@@ -6,6 +6,12 @@
       @if (canAdd()) {
         <a class="btn" routerLink="/locations/new">+ Dodaj lokaciju</a>
       }
+       @if (auth.hasRole('angler', 'author')) {
+      <a class="btn" routerLink="/role-requests">Zahtev za ulogu autora</a>
+        }
+      @if (auth.hasRole('admin')) {
+      <a class="btn" routerLink="/admin/role-requests">Upravljanje zahtevima</a>
+      }
     </div>
   </div>
 

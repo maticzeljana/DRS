@@ -1,0 +1,910 @@
+from datetime import date
+
+import pytest
+from flask import Flask
+from flask_jwt_extended import create_access_token
+
+from backend.api import api
+from backend.bootstrap.extensions import db, jwt
+from backend.domain import NotFoundError, UserRole
+from backend.domain.role_request_status import RoleRequestStatus
+from backend.infra.persistence.models import User
+from backend.infra.persistence.models.role_request import RoleRequest
+from backend.infra.security.auth import register_jwt_handlers
+from backend.services import role_request_service
+from unittest.mock import MagicMock
+
+from sqlalchemy.exc import IntegrityError
+
+from datetime import datetime, timedelta, timezone
+
+from backend.infra.persistence.models.role_request_email import (
+    RoleRequestEmail,
+)
+from backend.worker import role_request_email_worker
+
+URL = "/api/role-requests"
+MY_URL = f"{URL}/me"
+
+
+@pytest.fixture
+def app():
+    """Create an isolated application and database for each test."""
+
+    app = Flask(__name__)
+
+    app.config.update(
+        TESTING=True,
+        SQLALCHEMY_DATABASE_URI="sqlite:///:memory:",
+        JWT_SECRET_KEY="test-secret-test-secret-test-secret-12",
+    )
+
+    db.init_app(app)
+    jwt.init_app(app)
+    register_jwt_handlers(jwt)
+
+    app.register_blueprint(api)
+
+    with app.app_context():
+        db.create_all()
+
+        for user_id, role in [
+            (1, UserRole.ANGLER),
+            (2, UserRole.AUTHOR),
+            (3, UserRole.ADMIN),
+            (4, UserRole.ANGLER),
+        ]:
+            user = User(
+                id=user_id,
+                first_name="Test",
+                last_name="User",
+                email=f"user{user_id}@example.com",
+                password_hash="test-password-hash",
+                birth_date=date(2000, 1, 1),
+                gender="female",
+                country="Srbija",
+                street="Test ulica",
+                street_number="1",
+                role=role.value,
+            )
+
+            db.session.add(user)
+
+        db.session.commit()
+
+    yield app
+
+    with app.app_context():
+        db.session.remove()
+        db.drop_all()
+        db.engine.dispose()
+
+
+def headers(app, user_id=1):
+    """Generate a valid JWT for a test user."""
+
+    with app.app_context():
+        token = create_access_token(
+            identity=str(user_id)
+        )
+
+    return {"Authorization": f"Bearer {token}"}
+
+
+def test_angler_can_submit_request(client, app):
+    response = client.post(
+        URL,
+        headers=headers(app),
+    )
+
+    assert response.status_code == 201
+
+    body = response.get_json()
+
+    assert body["id"] is not None
+    assert body["user_id"] == 1
+    assert body["status"] == "pending"
+    assert body["reject_reason"] is None
+    assert body["created_at"] is not None
+
+    with app.app_context():
+        assert RoleRequest.query.count() == 1
+
+        user = db.session.get(User, 1)
+
+        assert user.role == UserRole.ANGLER.value
+
+
+def test_user_without_request_receives_null(client, app):
+    response = client.get(
+        MY_URL,
+        headers=headers(app),
+    )
+
+    assert response.status_code == 200
+    assert response.is_json
+    assert response.get_json() is None
+
+
+def test_duplicate_pending_request_is_rejected(client, app):
+    auth = headers(app)
+
+    first = client.post(URL, headers=auth)
+    second = client.post(URL, headers=auth)
+
+    assert first.status_code == 201
+    assert second.status_code == 409
+
+    with app.app_context():
+        assert RoleRequest.query.count() == 1
+
+
+@pytest.mark.parametrize("user_id", [2, 3])
+def test_non_angler_cannot_submit_request(client, app, user_id):
+    response = client.post(
+        URL,
+        headers=headers(app, user_id),
+    )
+
+    assert response.status_code == 403
+
+    with app.app_context():
+        assert RoleRequest.query.count() == 0
+
+
+def test_user_can_resubmit_after_rejection(client, app):
+    auth = headers(app)
+
+    first = client.post(URL, headers=auth)
+
+    assert first.status_code == 201
+
+    request_id = first.get_json()["id"]
+
+    with app.app_context():
+        role_request = db.session.get(
+            RoleRequest,
+            request_id,
+        )
+
+        role_request.status = RoleRequestStatus.REJECTED.value
+        role_request.reject_reason = "Test rejection reason"
+
+        db.session.commit()
+
+    rejected = client.get(MY_URL, headers=auth)
+
+    assert rejected.status_code == 200
+    assert rejected.get_json()["status"] == "rejected"
+    assert (
+        rejected.get_json()["reject_reason"]
+        == "Test rejection reason"
+    )
+
+    second = client.post(URL, headers=auth)
+
+    assert second.status_code == 201
+    assert second.get_json()["id"] != request_id
+    assert second.get_json()["status"] == "pending"
+    assert second.get_json()["reject_reason"] is None
+
+    latest = client.get(MY_URL, headers=auth)
+
+    assert latest.status_code == 200
+    assert latest.get_json()["id"] == second.get_json()["id"]
+
+    with app.app_context():
+        assert RoleRequest.query.count() == 2
+
+        assert RoleRequest.query.filter_by(
+            status=RoleRequestStatus.PENDING.value
+        ).count() == 1
+
+
+def test_user_can_only_access_own_request(client, app):
+    first = client.post(
+        URL,
+        headers=headers(app, 1),
+    )
+
+    second = client.post(
+        URL,
+        headers=headers(app, 4),
+    )
+
+    assert first.status_code == 201
+    assert second.status_code == 201
+
+    response = client.get(
+        MY_URL,
+        headers=headers(app, 1),
+    )
+
+    assert response.status_code == 200
+    assert response.get_json()["user_id"] == 1
+    assert response.get_json()["id"] == first.get_json()["id"]
+
+
+def test_client_cannot_control_user_id_or_status(client, app):
+    response = client.post(
+        URL,
+        headers=headers(app, 1),
+        json={
+            "user_id": 4,
+            "status": "approved",
+        },
+    )
+
+    assert response.status_code == 201
+
+    body = response.get_json()
+
+    assert body["user_id"] == 1
+    assert body["status"] == "pending"
+
+
+@pytest.mark.parametrize(
+    "method, url",
+    [
+        ("POST", URL),
+        ("GET", MY_URL),
+    ],
+)
+def test_authentication_is_required(client, method, url):
+    response = client.open(url, method=method)
+
+    assert response.status_code == 401
+
+
+@pytest.mark.parametrize(
+    "method, url",
+    [
+        ("POST", URL),
+        ("GET", MY_URL),
+    ],
+)
+def test_deleted_user_cannot_access_routes(client, app, method, url):
+    response = client.open(
+        url,
+        method=method,
+        headers=headers(app, 999),
+    )
+
+    assert response.status_code == 401
+
+
+def test_invalid_status_is_rejected():
+    with pytest.raises(ValueError):
+        RoleRequest(
+            user_id=1,
+            status="invalid_status",
+        )
+
+
+def test_service_rejects_nonexistent_user(app):
+    with app.app_context():
+        with pytest.raises(NotFoundError):
+            role_request_service.submit_request(999)
+
+        assert RoleRequest.query.count() == 0
+
+
+def test_failed_commit_rolls_back(app, monkeypatch):
+    with app.app_context():
+        def failing_commit():
+            raise RuntimeError("Simulated database failure")
+
+        with monkeypatch.context() as patch:
+            patch.setattr(
+                db.session,
+                "commit",
+                failing_commit,
+            )
+
+            with pytest.raises(RuntimeError):
+                role_request_service.submit_request(1)
+
+        assert RoleRequest.query.count() == 0
+
+ADMIN_URL = "/api/admin/role-requests"
+
+
+def create_pending_request(client, app, user_id=1):
+    response = client.post(
+        URL,
+        headers=headers(app, user_id),
+    )
+
+    assert response.status_code == 201
+
+    return response.get_json()["id"]
+
+
+def assert_pending_request(app, request_id):
+    with app.app_context():
+        request = db.session.get(RoleRequest, request_id)
+        user = db.session.get(User, request.user_id)
+
+        assert request.status == "pending"
+        assert request.reject_reason is None
+        assert user.role == "angler"
+
+        assert RoleRequestEmail.query.filter_by(
+            role_request_id=request_id,
+        ).count() == 0
+
+
+def test_admin_lists_only_pending_requests(client, app):
+    pending_id = create_pending_request(client, app, 1)
+    rejected_id = create_pending_request(client, app, 4)
+
+    with app.app_context():
+        rejected = db.session.get(RoleRequest, rejected_id)
+        rejected.status = "rejected"
+        rejected.reject_reason = "Test reason"
+
+        approved = RoleRequest(
+            user_id=4,
+            status="approved",
+        )
+
+        db.session.add(approved)
+
+        user = db.session.get(User, 4)
+        user.role = "author"
+
+        db.session.commit()
+
+    response = client.get(
+        ADMIN_URL,
+        headers=headers(app, 3),
+    )
+
+    assert response.status_code == 200
+
+    body = response.get_json()
+
+    assert len(body) == 1
+    assert body[0]["id"] == pending_id
+    assert body[0]["status"] == "pending"
+    assert body[0]["user_id"] == 1
+    assert body[0]["first_name"] == "Test"
+    assert body[0]["last_name"] == "User"
+    assert body[0]["email"] == "user1@example.com"
+
+
+def test_admin_can_approve_request(client, app):
+    request_id = create_pending_request(client, app)
+
+    response = client.post(
+        f"{ADMIN_URL}/{request_id}/approve",
+        headers=headers(app, 3),
+    )
+
+    assert response.status_code == 200
+    assert response.get_json()["status"] == "approved"
+    assert response.get_json()["reject_reason"] is None
+
+    with app.app_context():
+        request = db.session.get(RoleRequest, request_id)
+        user = db.session.get(User, 1)
+
+        assert request.status == "approved"
+        assert user.role == "author"
+
+        notification = RoleRequestEmail.query.filter_by(
+            role_request_id=request_id,
+        ).one()
+
+        assert notification.status == "pending"
+        assert notification.attempts == 0
+        assert notification.recipient == "user1@example.com"
+        assert notification.subject == (
+            "Zahtev za ulogu autora je odobren"
+        )
+
+
+def test_admin_can_reject_request(client, app):
+    request_id = create_pending_request(client, app)
+
+    response = client.post(
+        f"{ADMIN_URL}/{request_id}/reject",
+        headers=headers(app, 3),
+        json={"reject_reason": "  Nedovoljno iskustva.  "},
+    )
+
+    assert response.status_code == 200
+    assert response.get_json()["status"] == "rejected"
+    assert response.get_json()["reject_reason"] == (
+        "Nedovoljno iskustva."
+    )
+
+    with app.app_context():
+        request = db.session.get(RoleRequest, request_id)
+        user = db.session.get(User, 1)
+
+        assert request.status == "rejected"
+        assert user.role == "angler"
+
+        notification = RoleRequestEmail.query.filter_by(
+            role_request_id=request_id,
+        ).one()
+
+        assert notification.status == "pending"
+        assert notification.attempts == 0
+        assert notification.recipient == "user1@example.com"
+        assert notification.subject == (
+            "Zahtev za ulogu autora je odbijen"
+        )
+        assert "Nedovoljno iskustva." in notification.body
+
+
+@pytest.mark.parametrize(
+    "method, suffix",
+    [
+        ("GET", ""),
+        ("POST", "/{request_id}/approve"),
+        ("POST", "/{request_id}/reject"),
+    ],
+)
+@pytest.mark.parametrize(
+    "user_id, expected_status",
+    [
+        (None, 401),
+        (1, 403),
+        (2, 403),
+    ],
+)
+def test_admin_routes_are_protected(
+    client,
+    app,
+    method,
+    suffix,
+    user_id,
+    expected_status,
+):
+    request_id = create_pending_request(client, app)
+
+    auth = headers(app, user_id) if user_id is not None else {}
+
+    response = client.open(
+        ADMIN_URL + suffix.format(request_id=request_id),
+        method=method,
+        headers=auth,
+    )
+
+    assert response.status_code == expected_status
+    assert_pending_request(app, request_id)
+
+
+@pytest.mark.parametrize("action", ["approve", "reject"])
+def test_nonexistent_request_returns_404(client, app, action):
+    response = client.post(
+        f"{ADMIN_URL}/999/{action}",
+        headers=headers(app, 3),
+        json={"reject_reason": "Test reason"},
+    )
+
+    assert response.status_code == 404
+
+    with app.app_context():
+        assert RoleRequestEmail.query.count() == 0
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {},
+        {"reject_reason": None},
+        {"reject_reason": ""},
+        {"reject_reason": "   "},
+        {"reject_reason": "x" * 2001},
+        {"reject_reason": 42},
+    ],
+)
+def test_invalid_rejection_reason_returns_400(
+    client,
+    app,
+    payload,
+):
+    request_id = create_pending_request(client, app)
+
+    response = client.post(
+        f"{ADMIN_URL}/{request_id}/reject",
+        headers=headers(app, 3),
+        json=payload,
+    )
+
+    assert response.status_code == 400
+    assert_pending_request(app, request_id)
+
+
+@pytest.mark.parametrize("first_action", ["approve", "reject"])
+@pytest.mark.parametrize("second_action", ["approve", "reject"])
+def test_processed_request_cannot_be_processed_again(
+    client,
+    app,
+    first_action,
+    second_action,
+):
+    request_id = create_pending_request(client, app)
+
+    first = client.post(
+        f"{ADMIN_URL}/{request_id}/{first_action}",
+        headers=headers(app, 3),
+        json={"reject_reason": "Original reason"},
+    )
+
+    assert first.status_code == 200
+
+    second = client.post(
+        f"{ADMIN_URL}/{request_id}/{second_action}",
+        headers=headers(app, 3),
+        json={"reject_reason": "Another reason"},
+    )
+
+    assert second.status_code == 409
+
+    with app.app_context():
+        request = db.session.get(RoleRequest, request_id)
+        user = db.session.get(User, 1)
+
+        notification = RoleRequestEmail.query.filter_by(
+            role_request_id=request_id,
+        ).one()
+
+        if first_action == "approve":
+            assert request.status == "approved"
+            assert request.reject_reason is None
+            assert user.role == "author"
+            assert "odobren" in notification.subject
+        else:
+            assert request.status == "rejected"
+            assert request.reject_reason == "Original reason"
+            assert user.role == "angler"
+            assert "Original reason" in notification.body
+
+        assert RoleRequestEmail.query.count() == 1
+
+
+@pytest.mark.parametrize("action", ["approve", "reject"])
+def test_notification_creation_failure_rolls_back_decision(
+    client,
+    app,
+    monkeypatch,
+    action,
+):
+    request_id = create_pending_request(client, app)
+
+    monkeypatch.setattr(
+        role_request_service,
+        "_queue_decision_email",
+        MagicMock(
+            side_effect=RuntimeError("Outbox creation failed"),
+        ),
+    )
+
+    with app.app_context():
+        with pytest.raises(RuntimeError):
+            if action == "approve":
+                role_request_service.approve_request(
+                    3, request_id
+                )
+            else:
+                role_request_service.reject_request(
+                    3, request_id, "Test reason"
+                )
+
+    assert_pending_request(app, request_id)
+
+
+@pytest.mark.parametrize("action", ["approve", "reject"])
+def test_failed_admin_commit_rolls_back(
+    client,
+    app,
+    monkeypatch,
+    action,
+):
+    request_id = create_pending_request(client, app)
+
+    with app.app_context():
+
+        def failing_commit():
+            db.session.flush()
+            raise RuntimeError("Simulated database failure")
+
+        with monkeypatch.context() as patch:
+            patch.setattr(
+                db.session,
+                "commit",
+                failing_commit,
+            )
+
+            with pytest.raises(RuntimeError):
+                if action == "approve":
+                    role_request_service.approve_request(
+                        3, request_id
+                    )
+                else:
+                    role_request_service.reject_request(
+                        3, request_id, "Test reason"
+                    )
+
+    assert_pending_request(app, request_id)
+
+def test_database_prevents_duplicate_pending_requests(app):
+    with app.app_context():
+        first = RoleRequest(
+            user_id=1,
+            status="pending",
+        )
+
+        db.session.add(first)
+        db.session.commit()
+
+        second = RoleRequest(
+            user_id=1,
+            status="pending",
+        )
+
+        db.session.add(second)
+
+        with pytest.raises(IntegrityError):
+            db.session.commit()
+
+        db.session.rollback()
+
+        assert RoleRequest.query.filter_by(
+            user_id=1,
+            status="pending",
+        ).count() == 1
+
+
+def test_database_allows_multiple_historical_requests(app):
+    with app.app_context():
+        db.session.add_all([
+            RoleRequest(
+                user_id=1,
+                status="rejected",
+                reject_reason="First rejection",
+            ),
+            RoleRequest(
+                user_id=1,
+                status="rejected",
+                reject_reason="Second rejection",
+            ),
+            RoleRequest(
+                user_id=1,
+                status="pending",
+            ),
+        ])
+
+        db.session.commit()
+
+        assert RoleRequest.query.filter_by(
+            user_id=1,
+        ).count() == 3
+
+        assert RoleRequest.query.filter_by(
+            user_id=1,
+            status="pending",
+        ).count() == 1
+
+
+@pytest.fixture
+def smtp_sender(monkeypatch):
+    sender = MagicMock()
+
+    monkeypatch.setattr(
+        role_request_email_worker,
+        "send_email_worker",
+        sender,
+    )
+
+    return sender
+
+
+def create_pending_notification(client, app):
+    request_id = create_pending_request(client, app)
+
+    response = client.post(
+        f"{ADMIN_URL}/{request_id}/approve",
+        headers=headers(app, 3),
+    )
+
+    assert response.status_code == 200
+
+    return request_id
+
+
+def test_worker_sends_pending_notification(
+    client,
+    app,
+    smtp_sender,
+):
+    request_id = create_pending_notification(client, app)
+
+    with app.app_context():
+        assert role_request_email_worker.process_next_email()
+
+        notification = RoleRequestEmail.query.filter_by(
+            role_request_id=request_id,
+        ).one()
+
+        assert notification.status == "sent"
+        assert notification.attempts == 1
+        assert notification.sent_at is not None
+        assert notification.last_error is None
+
+        smtp_sender.assert_called_once_with(
+            to=notification.recipient,
+            subject=notification.subject,
+            body=notification.body,
+        )
+
+        assert not role_request_email_worker.process_next_email()
+
+    smtp_sender.assert_called_once()
+
+
+def test_worker_schedules_retry_after_failure(
+    client,
+    app,
+    smtp_sender,
+):
+    request_id = create_pending_notification(client, app)
+
+    smtp_sender.side_effect = TimeoutError("SMTP unavailable")
+
+    with app.app_context():
+        assert role_request_email_worker.process_next_email()
+
+        notification = RoleRequestEmail.query.filter_by(
+            role_request_id=request_id,
+        ).one()
+
+        assert notification.status == "pending"
+        assert notification.attempts == 1
+        assert notification.last_error == "TimeoutError"
+        assert notification.sent_at is None
+
+        next_attempt = notification.next_attempt_at.replace(
+            tzinfo=timezone.utc,
+        )
+
+        assert next_attempt > datetime.now(timezone.utc)
+
+
+def test_worker_can_retry_failed_attempt_successfully(
+    client,
+    app,
+    smtp_sender,
+):
+    request_id = create_pending_notification(client, app)
+
+    smtp_sender.side_effect = TimeoutError("SMTP unavailable")
+
+    with app.app_context():
+        assert role_request_email_worker.process_next_email()
+
+        notification = RoleRequestEmail.query.filter_by(
+            role_request_id=request_id,
+        ).one()
+
+        notification.next_attempt_at = (
+            datetime.now(timezone.utc) - timedelta(seconds=1)
+        )
+
+        db.session.commit()
+
+        smtp_sender.side_effect = None
+
+        assert role_request_email_worker.process_next_email()
+
+        assert notification.status == "sent"
+        assert notification.attempts == 2
+        assert notification.last_error is None
+        assert notification.sent_at is not None
+
+    assert smtp_sender.call_count == 2
+
+
+def test_worker_marks_notification_failed_after_max_attempts(
+    client,
+    app,
+    smtp_sender,
+):
+    request_id = create_pending_notification(client, app)
+
+    smtp_sender.side_effect = TimeoutError("SMTP unavailable")
+
+    with app.app_context():
+        notification = RoleRequestEmail.query.filter_by(
+            role_request_id=request_id,
+        ).one()
+
+        notification.attempts = (
+            role_request_email_worker.MAX_ATTEMPTS - 1
+        )
+
+        db.session.commit()
+
+        assert role_request_email_worker.process_next_email()
+
+        assert notification.status == "failed"
+        assert notification.attempts == (
+            role_request_email_worker.MAX_ATTEMPTS
+        )
+        assert notification.last_error == "TimeoutError"
+
+        assert not role_request_email_worker.process_next_email()
+
+    smtp_sender.assert_called_once()
+
+
+def test_worker_ignores_future_notifications(
+    client,
+    app,
+    smtp_sender,
+):
+    request_id = create_pending_notification(client, app)
+
+    with app.app_context():
+        notification = RoleRequestEmail.query.filter_by(
+            role_request_id=request_id,
+        ).one()
+
+        notification.next_attempt_at = (
+            datetime.now(timezone.utc) + timedelta(hours=1)
+        )
+
+        db.session.commit()
+
+        assert not role_request_email_worker.process_next_email()
+
+        assert notification.status == "pending"
+        assert notification.attempts == 0
+
+    smtp_sender.assert_not_called()
+
+
+def test_worker_handles_empty_outbox(app, smtp_sender):
+    with app.app_context():
+        assert not role_request_email_worker.process_next_email()
+
+    smtp_sender.assert_not_called()
+
+
+def test_worker_rolls_back_on_database_commit_failure(
+    client,
+    app,
+    smtp_sender,
+    monkeypatch,
+):
+    request_id = create_pending_notification(client, app)
+
+    with app.app_context():
+
+        def failing_commit():
+            db.session.flush()
+            raise RuntimeError("Database failure")
+
+        with monkeypatch.context() as patch:
+            patch.setattr(
+                db.session,
+                "commit",
+                failing_commit,
+            )
+
+            with pytest.raises(RuntimeError):
+                role_request_email_worker.process_next_email()
+
+        notification = RoleRequestEmail.query.filter_by(
+            role_request_id=request_id,
+        ).one()
+
+        assert notification.status == "pending"
+        assert notification.attempts == 0
+        assert notification.sent_at is None
+
+    smtp_sender.assert_called_once()
