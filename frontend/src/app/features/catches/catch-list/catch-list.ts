@@ -15,7 +15,6 @@ import { apiErrorMessage } from '../catch-validators';
   selector: 'app-catch-list',
   imports: [RouterLink, DatePipe, DecimalPipe],
   templateUrl: './catch-list.html',
-  styleUrl: '../catches.css',
 })
 export class CatchList {
   private readonly catches = inject(CatchService);

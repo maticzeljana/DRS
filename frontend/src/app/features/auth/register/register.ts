@@ -31,7 +31,6 @@ type FieldName =
   selector: 'app-register',
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './register.html',
-  styleUrl: './register.css',
 })
 export class Register {
   private readonly fb = inject(NonNullableFormBuilder);

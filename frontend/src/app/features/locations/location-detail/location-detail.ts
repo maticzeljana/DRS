@@ -17,7 +17,7 @@ import { apiErrorMessage } from '../location-utils';
   selector: 'app-location-detail',
   imports: [RouterLink, CatchList, CommentSection, LocationRating],
   templateUrl: './location-detail.html',
-  styleUrl: '../locations.css',
+  styleUrl: './location-detail.css',
 })
 export class LocationDetail implements OnInit {
   private readonly route = inject(ActivatedRoute);

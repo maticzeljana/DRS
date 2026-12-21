@@ -12,7 +12,7 @@ import { apiErrorMessage } from '../location-utils';
   selector: 'app-location-rating',
   imports: [DecimalPipe],
   templateUrl: './location-rating.html',
-  styleUrl: '../locations.css',
+  styleUrl: './location-rating.css',
 })
 export class LocationRating {
   private readonly locations = inject(LocationService);

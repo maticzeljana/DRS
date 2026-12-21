@@ -1,0 +1,77 @@
+/* ==========================================================================
+   Dizajn tokeni: jedino mesto gde se definišu boje, fontovi, razmaci i mere.
+   Ostali stilovi koriste samo promenljive iz ovog fajla.
+   ========================================================================== */
+
+:root {
+  /* --- Paleta (osnovnih šest boja) ------------------------------------- */
+  --forest-olive: #4b5842; /* navigacija, naslovi, tamne površine */
+  --sage-green: #7eb77f; /* diskretni prirodni naglasci, pozitivna stanja */
+  --burgundy: #721121; /* primarna akcija, aktivno stanje, greške */
+  --vintage-amber: #dc851f; /* hover, linije, zvezdice, upozorenja */
+  --warm-ivory: #f1ede1; /* pozadina aplikacije */
+  --weathered-sand: #d8d0bd; /* ivice, razdelnici, sekundarne površine */
+
+  /* --- Izvedene nijanse (mešavine iste palete, ne nove boje) ------------ */
+  --ink: color-mix(in srgb, var(--forest-olive) 50%, black); /* tekst */
+  --surface: color-mix(in srgb, var(--warm-ivory) 45%, white); /* kartice, polja */
+  --text-muted: color-mix(in srgb, var(--ink) 70%, var(--warm-ivory));
+  --border-input: color-mix(in srgb, var(--forest-olive) 70%, var(--surface));
+  --burgundy-dark: color-mix(in srgb, var(--burgundy) 80%, black);
+  --sage-tint: color-mix(in srgb, var(--sage-green) 25%, var(--surface));
+  --amber-tint: color-mix(in srgb, var(--vintage-amber) 20%, var(--surface));
+  --burgundy-tint: color-mix(in srgb, var(--burgundy) 7%, var(--surface));
+  --sand-tint: color-mix(in srgb, var(--weathered-sand) 40%, var(--surface));
+
+  /* --- Namena boja (semantika): koristiti ove, ne sirove boje ------------ */
+  --color-bg: var(--warm-ivory);
+  --color-surface: var(--surface);
+  --color-text: var(--ink);
+  --color-heading: var(--forest-olive);
+  --color-link: var(--burgundy);
+  --color-border: var(--weathered-sand);
+  --color-nav-bg: var(--forest-olive);
+  --color-nav-text: var(--warm-ivory);
+  --color-primary: var(--burgundy);
+  --color-primary-hover: var(--vintage-amber);
+  --color-focus: var(--burgundy);
+
+  /* --- Tipografija -------------------------------------------------------- */
+  --font-serif: 'Cormorant Garamond', 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Inter', 'Lato', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --text-xs: 0.6875rem; /* 11px: oznake, zaglavlja tabela */
+  --text-sm: 0.8125rem; /* 13px: pomoćni tekst, greške, meta */
+  --text-md: 0.9375rem; /* 15px: kontrole */
+  --text-base: 1rem; /* 16px: osnovni tekst */
+  --text-lg: 1.25rem;
+  --text-xl: 1.625rem;
+  --text-2xl: 2rem;
+  --text-3xl: 2.625rem;
+
+  /* --- Razmaci (osmični sistem) ------------------------------------------ */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4.5rem;
+
+  /* --- Oblik ---------------------------------------------------------------- */
+  --radius: 2px; /* dugmad, polja, kartice, oznake */
+  --radius-round: 50%; /* samo avatari */
+  --border-width: 1px;
+  --control-height: 2.75rem; /* dugmad i polja */
+
+  /* --- Širine sadržaja ------------------------------------------------------ */
+  --container: 70rem; /* liste, mreže, administracija */
+  --container-narrow: 46rem; /* forme, detalji, profil */
+  --gutter: clamp(1rem, 4vw, 2rem);
+  --card-min: 17rem;
+
+  /* --- Efekti (samo tamo gde su opravdani) ---------------------------------- */
+  --transition: 150ms ease;
+  --shadow-menu: 0 6px 16px rgb(38 44 33 / 18%); /* samo mobilni meni */
+}

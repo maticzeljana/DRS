@@ -1,35 +1,59 @@
-<section class="card">
-  <h2>Moji ulovi</h2>
+<section class="page">
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">Dnevnik ulova</p>
+      <h1>Moji ulovi</h1>
+    </div>
+  </header>
 
-  @if (loading()) {
-    <p>Učitavanje…</p>
-  } @else if (loadFailed()) {
-    <p class="err">{{ error() }}</p>
-  } @else {
-    @if (error(); as msg) {
-      <p class="err">{{ msg }}</p>
+  <div class="card">
+    @if (loading()) {
+      <p class="state">Učitavanje…</p>
+    } @else if (loadFailed()) {
+      <p class="alert" role="alert">{{ error() }}</p>
+    } @else {
+      @if (error(); as msg) {
+        <p class="alert" role="alert">{{ msg }}</p>
+      }
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th></th>
+              <th>Datum</th>
+              <th>Vrsta</th>
+              <th>Težina</th>
+              <th>Dužina</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of items(); track c.id) {
+              <tr>
+                <td>
+                  @if (c.image_url) {
+                    <img class="thumb" [src]="c.image_url" alt="" />
+                  }
+                </td>
+                <td>{{ c.caught_on | date: 'dd.MM.yyyy.' }}</td>
+                <td>{{ c.species }}</td>
+                <td>{{ c.weight_kg | number: '1.1-2' }} kg</td>
+                <td>{{ c.length_cm | number: '1.0-1' }} cm</td>
+                <td class="row-actions">
+                  <a class="btn secondary small" [routerLink]="['/catches', c.id, 'edit']"
+                    >Izmeni</a
+                  >
+                  <button type="button" class="btn danger small" (click)="remove(c)">Obriši</button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="empty-cell">Još nemaš zabeležen nijedan ulov.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     }
-    <table>
-      <thead>
-        <tr><th></th><th>Datum</th><th>Vrsta</th><th>Težina</th><th>Dužina</th><th></th></tr>
-      </thead>
-      <tbody>
-        @for (c of items(); track c.id) {
-          <tr>
-            <td>@if (c.image_url) {<img class="thumb" [src]="c.image_url" alt="" />}</td>
-            <td>{{ c.caught_on | date: 'dd.MM.yyyy.' }}</td>
-            <td>{{ c.species }}</td>
-            <td>{{ c.weight_kg | number: '1.1-2' }} kg</td>
-            <td>{{ c.length_cm | number: '1.0-1' }} cm</td>
-            <td class="row-actions">
-              <a [routerLink]="['/catches', c.id, 'edit']">Izmeni</a>
-              <button type="button" class="danger" (click)="remove(c)">Obriši</button>
-            </td>
-          </tr>
-        } @empty {
-          <tr><td colspan="6">Još nemaš zabeležen nijedan ulov.</td></tr>
-        }
-      </tbody>
-    </table>
-  }
+  </div>
 </section>

@@ -1,48 +1,80 @@
+/* Samo ono što je specifično za profil: zaglavlje sa slikom. */
+
 :host {
-  --accent: #0f6e8c;
-  --danger: #b3261e;
-  --border: #c9d3d8;
-  --muted: #5b6b73;
   display: block;
-  color: #1c2b33;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 }
-.page { max-width: 720px; margin: 0 auto; padding: 1.5rem 1rem 3rem; display: grid; gap: 1.25rem; }
-.card { background: #fff; border: 1px solid #d9e2ec; border-radius: 12px; padding: 1.5rem; }
-.header { display: flex; gap: 1.5rem; align-items: center; }
-h1 { margin: 0 0 0.25rem; font-size: 1.5rem; }
-h2 { margin: 0 0 1rem; font-size: 1.15rem; }
-.meta { margin: 0.1rem 0; color: var(--muted); }
-.role { font-weight: 600; color: var(--accent); }
-.photo { width: 112px; height: 112px; border-radius: 50%; object-fit: cover; flex: none; }
-.initials { display: inline-flex; align-items: center; justify-content: center; background: var(--accent);
-  color: #fff; font-size: 2.2rem; font-weight: 700; }
-.photo-actions { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.75rem; }
-.hint { margin: 0.4rem 0 0; font-size: 0.8rem; color: var(--muted); }
-input[type='file'] { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
-label.btn { position: relative; cursor: pointer; }
-label.btn.disabled { opacity: 0.6; cursor: progress; }
-form { display: grid; gap: 1rem; }
-.row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-.row.street { grid-template-columns: 3fr 1fr; }
-.field { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
-label { font-weight: 600; font-size: 0.9rem; }
-input:not([type='file']), select { width: 100%; box-sizing: border-box; padding: 0.6rem 0.75rem; font: inherit;
-  border: 1px solid var(--border); border-radius: 8px; background: #fff; }
-input:focus, select:focus, button:focus-visible, label.btn:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
-[aria-invalid='true'] { border-color: var(--danger); }
-.error { margin: 0; color: var(--danger); font-size: 0.82rem; }
-.alert, .success { margin: 0; padding: 0.6rem 0.75rem; border-radius: 8px; }
-.alert { background: #fdeceb; color: var(--danger); }
-.success { background: #e6f4ea; color: #1e6b34; }
-.actions { display: flex; justify-content: flex-end; gap: 0.75rem; }
-.btn { padding: 0.6rem 1rem; font: inherit; font-weight: 600; border-radius: 8px; cursor: pointer; }
-.btn.primary { border: 0; background: var(--accent); color: #fff; }
-.btn.secondary { border: 1px solid var(--accent); background: #fff; color: var(--accent); }
-.btn.link { border: 0; background: none; color: var(--danger); padding: 0.6rem 0.25rem; }
-.btn:disabled { opacity: 0.5; cursor: not-allowed; }
-@media (max-width: 560px) {
-  .header { flex-direction: column; text-align: center; }
-  .photo-actions { justify-content: center; }
-  .row, .row.street { grid-template-columns: 1fr; }
+
+.profile-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+h1 {
+  font-size: var(--text-2xl);
+  margin-bottom: var(--space-1);
+}
+
+.meta {
+  margin: 0;
+  color: var(--text-muted);
+}
+.role {
+  font-weight: 600;
+  color: var(--color-heading);
+}
+
+.photo {
+  flex: none;
+  width: 7rem;
+  height: 7rem;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-round);
+  object-fit: cover;
+}
+.initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--forest-olive);
+  color: var(--warm-ivory);
+  font-family: var(--font-serif);
+  font-size: var(--text-2xl);
+  font-weight: 700;
+}
+
+.photo-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+/* Prava datoteka je sakrivena; labela izgleda kao dugme */
+label.btn {
+  position: relative;
+}
+.photo-actions input[type='file'] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  overflow: hidden;
+}
+label.btn:focus-within {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 40rem) {
+  .profile-header {
+    flex-direction: column;
+    text-align: center;
+  }
+  .photo-actions {
+    justify-content: center;
+  }
 }

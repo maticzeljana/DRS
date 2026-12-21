@@ -1,40 +1,54 @@
 <section class="card">
-  <div class="head">
+  <div class="section-head">
     <h3>Ulovi na ovoj lokaciji</h3>
-    <a [routerLink]="['/catches/new', locationId()]">+ Zabeleži ulov</a>
+    <a class="btn small" [routerLink]="['/catches/new', locationId()]">+ Zabeleži ulov</a>
   </div>
 
   @if (error(); as msg) {
-    <p class="err">{{ msg }}</p>
+    <p class="alert" role="alert">{{ msg }}</p>
   }
 
   @if (data(); as d) {
     @if (d.record; as r) {
-      <div class="record">
-        🏆 Rekord: <strong>{{ r.species }}</strong>, {{ r.weight_kg | number: '1.1-2' }} kg,
+      <p class="callout">
+        <strong>Rekordni ulov:</strong> {{ r.species }}, {{ r.weight_kg | number: '1.1-2' }} kg,
         {{ r.length_cm | number: '1.0-1' }} cm ({{ r.caught_on | date: 'dd.MM.yyyy.' }})
-      </div>
+      </p>
     }
 
-    <table>
-      <thead>
-        <tr><th></th><th>Datum</th><th>Vrsta</th><th>Težina</th><th>Dužina</th></tr>
-      </thead>
-      <tbody>
-        @for (c of d.items; track c.id) {
-          <tr [class.is-record]="c.id === d.record?.id">
-            <td>@if (c.image_url) {<img class="thumb" [src]="c.image_url" alt="" />}</td>
-            <td>{{ c.caught_on | date: 'dd.MM.yyyy.' }}</td>
-            <td>{{ c.species }}</td>
-            <td>{{ c.weight_kg | number: '1.1-2' }} kg</td>
-            <td>{{ c.length_cm | number: '1.0-1' }} cm</td>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th></th>
+            <th>Datum</th>
+            <th>Vrsta</th>
+            <th>Težina</th>
+            <th>Dužina</th>
           </tr>
-        } @empty {
-          <tr><td colspan="5">Na ovoj lokaciji još nema zabeleženih ulova.</td></tr>
-        }
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          @for (c of d.items; track c.id) {
+            <tr [class.is-record]="c.id === d.record?.id">
+              <td>
+                @if (c.image_url) {
+                  <img class="thumb" [src]="c.image_url" alt="" />
+                }
+              </td>
+              <td>{{ c.caught_on | date: 'dd.MM.yyyy.' }}</td>
+              <td>{{ c.species }}</td>
+              <td>{{ c.weight_kg | number: '1.1-2' }} kg</td>
+              <td>{{ c.length_cm | number: '1.0-1' }} cm</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="empty-cell">Na ovoj lokaciji još nema zabeleženih ulova.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
   } @else if (!error()) {
-    <p>Učitavanje…</p>
+    <p class="state">Učitavanje…</p>
   }
 </section>

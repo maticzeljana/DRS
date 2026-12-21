@@ -1,15 +1,27 @@
 <header class="topbar">
-  <div class="inner">
-    <a class="brand" routerLink="/locations">🎣 Ribolovna platforma</a>
+  <div class="inner container">
+    <a class="brand" routerLink="/locations">Ribolovna platforma</a>
 
-    <button type="button" class="burger" aria-controls="main-menu" aria-label="Meni"
-      [attr.aria-expanded]="menuOpen()" (click)="menuOpen.set(!menuOpen())">☰</button>
+    <button
+      type="button"
+      class="burger"
+      aria-controls="main-menu"
+      aria-label="Meni"
+      [attr.aria-expanded]="menuOpen()"
+      (click)="menuOpen.set(!menuOpen())"
+    >
+      ☰
+    </button>
 
     <div id="main-menu" class="menu" [class.open]="menuOpen()">
       <nav aria-label="Glavna navigacija">
         @for (item of items(); track item.path) {
-          <a [routerLink]="item.path" [class.active]="isActive(item)"
-            [attr.aria-current]="isActive(item) ? 'page' : null" (click)="menuOpen.set(false)">
+          <a
+            [routerLink]="item.path"
+            [class.active]="isActive(item)"
+            [attr.aria-current]="isActive(item) ? 'page' : null"
+            (click)="menuOpen.set(false)"
+          >
             {{ item.label }}
           </a>
         }
@@ -17,8 +29,13 @@
 
       @if (user()) {
         <div class="user">
-          <a class="profile-link" routerLink="/profile" aria-label="Moj profil"
-            [class.active]="onProfile()" (click)="menuOpen.set(false)">
+          <a
+            class="profile-link"
+            routerLink="/profile"
+            aria-label="Moj profil"
+            [class.active]="onProfile()"
+            (click)="menuOpen.set(false)"
+          >
             @if (imageUrl(); as src) {
               <img class="avatar" [src]="src" alt="" />
             } @else {
@@ -36,6 +53,6 @@
   </div>
 </header>
 
-<main>
+<main class="container">
   <router-outlet />
 </main>

@@ -11,7 +11,6 @@ import { apiErrorMessage } from '../catch-validators';
   selector: 'app-my-catches',
   imports: [RouterLink, DatePipe, DecimalPipe],
   templateUrl: './my-catches.html',
-  styleUrl: '../catches.css',
 })
 export class MyCatches implements OnInit {
   private readonly catches = inject(CatchService);

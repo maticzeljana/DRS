@@ -1,0 +1,29 @@
+<a class="card location-card" [routerLink]="['/locations', location().id]">
+  <div class="media">
+    @if (location().image_url; as src) {
+      <img [src]="src" [alt]="location().name" loading="lazy" />
+    } @else {
+      <span class="no-image">Bez slike</span>
+    }
+  </div>
+
+  <div class="content">
+    <p class="eyebrow">{{ location().water_type }}</p>
+    <h3>{{ location().name }}</h3>
+    <p class="fish">{{ location().target_fish.join(', ') }}</p>
+
+    <div class="foot">
+      <span class="badge">{{ difficultyLabels[location().difficulty] }}</span>
+      <span class="stats">
+        @if (location().average_rating; as avg) {
+          ★ {{ avg.toFixed(1) }} ({{ location().ratings_count }})
+        } @else {
+          Bez ocena
+        }
+        · ♥ {{ location().favorites_count }}
+      </span>
+    </div>
+
+    <p class="author">Autor: {{ location().author_name }}</p>
+  </div>
+</a>
