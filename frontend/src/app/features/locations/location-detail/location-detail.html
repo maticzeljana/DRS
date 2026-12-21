@@ -1,45 +1,56 @@
-<section class="page">
+<section class="page narrow">
   <a class="back" routerLink="/locations">← Sve lokacije</a>
 
   @if (error(); as msg) {
-    <p class="err">{{ msg }}</p>
+    <p class="alert" role="alert">{{ msg }}</p>
   } @else if (location(); as l) {
-    <article class="detail">
+    <article class="card flush">
       @if (l.image_url) {
         <img class="cover" [src]="l.image_url" [alt]="l.name" />
       }
       <div class="body">
-        <div class="toolbar">
-          <h2>{{ l.name }}</h2>
+        <header class="detail-head">
+          <div>
+            <p class="eyebrow">{{ l.water_type }}</p>
+            <h1>{{ l.name }}</h1>
+            <p class="muted author">Autor: {{ l.author_name }}</p>
+          </div>
           @if (isAuthor) {
             <div class="actions">
-              <a class="btn" [routerLink]="['/locations', l.id, 'edit']">Izmeni</a>
+              <a class="btn secondary" [routerLink]="['/locations', l.id, 'edit']">Izmeni</a>
               <button type="button" class="btn danger" (click)="remove()">Obriši</button>
             </div>
           }
-        </div>
+        </header>
+
         @if (actionError(); as msg) {
-          <p class="err">{{ msg }}</p>
+          <p class="alert" role="alert">{{ msg }}</p>
         }
-        <p class="muted">Autor: {{ l.author_name }}</p>
 
         <div class="badges">
-          <span class="badge">{{ l.water_type }}</span>
           <span class="badge">{{ difficultyLabels[l.difficulty] }}</span>
           @for (t of l.tags; track t) {
-            <span class="badge">{{ t }}</span>
+            <span class="badge tag">{{ t }}</span>
           }
         </div>
 
         <dl>
-          <dt>Ciljna riba</dt><dd>{{ l.target_fish.join(', ') }}</dd>
-          <dt>Preporučena sezona</dt><dd>{{ l.season }}</dd>
-          <dt>Doba dana</dt><dd>{{ l.time_of_day }}</dd>
-          <dt>Trajanje izleta</dt><dd>{{ l.duration }}</dd>
-          <dt>Broj ribolovaca</dt><dd>{{ l.anglers_count }}</dd>
-          <dt>Oprema i mamci</dt><dd>{{ l.equipment }}</dd>
-          <dt>Tehnika</dt><dd>{{ l.technique }}</dd>
-          <dt>Koordinate</dt><dd>{{ l.latitude }}, {{ l.longitude }}</dd>
+          <dt>Ciljna riba</dt>
+          <dd>{{ l.target_fish.join(', ') }}</dd>
+          <dt>Preporučena sezona</dt>
+          <dd>{{ l.season }}</dd>
+          <dt>Doba dana</dt>
+          <dd>{{ l.time_of_day }}</dd>
+          <dt>Trajanje izleta</dt>
+          <dd>{{ l.duration }}</dd>
+          <dt>Broj ribolovaca</dt>
+          <dd>{{ l.anglers_count }}</dd>
+          <dt>Oprema i mamci</dt>
+          <dd>{{ l.equipment }}</dd>
+          <dt>Tehnika</dt>
+          <dd>{{ l.technique }}</dd>
+          <dt>Koordinate</dt>
+          <dd>{{ l.latitude }}, {{ l.longitude }}</dd>
         </dl>
 
         <app-location-rating [location]="l" (updated)="location.set($event)" />
@@ -52,6 +63,6 @@
     <app-catch-list [locationId]="l.id" />
     <app-comment-section [locationId]="l.id" />
   } @else {
-    <p>Učitavanje…</p>
+    <p class="state">Učitavanje…</p>
   }
 </section>

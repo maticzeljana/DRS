@@ -19,7 +19,6 @@ import { fishList, imageProblem, integer, parseFish } from '../location-validato
   selector: 'app-location-form',
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './location-form.html',
-  styleUrl: '../locations.css',
 })
 export class LocationForm implements OnInit {
   private readonly fb = inject(FormBuilder);

@@ -1,54 +1,75 @@
-<main class="page">
-  <section class="card" aria-labelledby="login-title">
-    @if (currentUser(); as user) {
-      <div class="already">
-        <h1 id="login-title">Već ste prijavljeni</h1>
-        <p>Prijavljeni ste kao <strong>{{ user.first_name }} {{ user.last_name }}</strong> ({{ user.email }}).</p>
-        <button type="button" class="primary" (click)="continueToApp()">Nastavi</button>
-        <button type="button" class="secondary" (click)="logout()">Odjavi se</button>
-      </div>
-    } @else {
-      <h1 id="login-title">Prijava</h1>
-      <p class="subtitle">Dobrodošli nazad! Prijavite se na svoj nalog.</p>
-
-      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-        @if (sessionExpired && !generalError()) {
-          <p class="notice" role="status">Sesija je istekla. Prijavite se ponovo.</p>
-        }
-        @if (retryIn() > 0) {
-          <p class="alert" role="alert">
-            Previše neuspešnih pokušaja prijave. Pokušajte ponovo za <strong>{{ retryLabel() }}</strong>.
+<main class="auth-page">
+  <div class="auth-card">
+    <p class="auth-brand">Ribolovna platforma</p>
+    <section class="card" aria-labelledby="login-title">
+      @if (currentUser(); as user) {
+        <div class="already">
+          <h1 id="login-title">Već ste prijavljeni</h1>
+          <p>
+            Prijavljeni ste kao <strong>{{ user.first_name }} {{ user.last_name }}</strong> ({{
+              user.email
+            }}).
           </p>
-        } @else if (generalError(); as message) {
-          <p class="alert" role="alert">{{ message }}</p>
-        }
-
-        <div class="field">
-          <label for="email">Imejl</label>
-          <input id="email" type="email" formControlName="email" autocomplete="email"
-            [attr.aria-invalid]="!!errorOf('email')" />
-          @if (errorOf('email'); as e) { <p class="error" role="alert">{{ e }}</p> }
+          <button type="button" class="btn primary" (click)="continueToApp()">Nastavi</button>
+          <button type="button" class="btn secondary" (click)="logout()">Odjavi se</button>
         </div>
+      } @else {
+        <h1 id="login-title">Prijava</h1>
+        <p class="subtitle">Dobrodošli nazad! Prijavite se na svoj nalog.</p>
 
-        <div class="field">
-          <label for="password">Lozinka</label>
-          <div class="password">
-            <input id="password" [type]="showPassword() ? 'text' : 'password'"
-              formControlName="password" autocomplete="current-password"
-              [attr.aria-invalid]="!!errorOf('password')" />
-            <button type="button" class="link" (click)="showPassword.set(!showPassword())">
-              {{ showPassword() ? 'Sakrij' : 'Prikaži' }}
-            </button>
+        <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          @if (sessionExpired && !generalError()) {
+            <p class="notice" role="status">Sesija je istekla. Prijavite se ponovo.</p>
+          }
+          @if (retryIn() > 0) {
+            <p class="alert" role="alert">
+              Previše neuspešnih pokušaja prijave. Pokušajte ponovo za
+              <strong>{{ retryLabel() }}</strong>.
+            </p>
+          } @else if (generalError(); as message) {
+            <p class="alert" role="alert">{{ message }}</p>
+          }
+
+          <div class="field">
+            <label for="email">Imejl</label>
+            <input
+              id="email"
+              type="email"
+              formControlName="email"
+              autocomplete="email"
+              [attr.aria-invalid]="!!errorOf('email')"
+            />
+            @if (errorOf('email'); as e) {
+              <p class="error" role="alert">{{ e }}</p>
+            }
           </div>
-          @if (errorOf('password'); as e) { <p class="error" role="alert">{{ e }}</p> }
-        </div>
 
-        <button type="submit" class="primary" [disabled]="loading() || retryIn() > 0">
-          {{ loading() ? 'Prijava u toku...' : 'Prijavi se' }}
-        </button>
+          <div class="field">
+            <label for="password">Lozinka</label>
+            <div class="password">
+              <input
+                id="password"
+                [type]="showPassword() ? 'text' : 'password'"
+                formControlName="password"
+                autocomplete="current-password"
+                [attr.aria-invalid]="!!errorOf('password')"
+              />
+              <button type="button" class="link" (click)="showPassword.set(!showPassword())">
+                {{ showPassword() ? 'Sakrij' : 'Prikaži' }}
+              </button>
+            </div>
+            @if (errorOf('password'); as e) {
+              <p class="error" role="alert">{{ e }}</p>
+            }
+          </div>
 
-        <p class="switch">Nemate nalog? <a routerLink="/auth/register">Registrujte se</a></p>
-      </form>
-    }
-  </section>
+          <button type="submit" class="btn primary" [disabled]="loading() || retryIn() > 0">
+            {{ loading() ? 'Prijava u toku...' : 'Prijavi se' }}
+          </button>
+
+          <p class="switch">Nemate nalog? <a routerLink="/auth/register">Registrujte se</a></p>
+        </form>
+      }
+    </section>
+  </div>
 </main>

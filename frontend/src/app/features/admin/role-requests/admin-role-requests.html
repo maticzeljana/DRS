@@ -1,10 +1,11 @@
-<section class="page">
-  <a class="back" routerLink="/locations">
-    ← Nazad na lokacije
-  </a>
+<section class="page narrow">
+  <a class="back" routerLink="/locations">← Nazad na lokacije</a>
 
-  <div class="toolbar">
-    <h2>Zahtevi za ulogu autora</h2>
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">Administracija</p>
+      <h1>Zahtevi za ulogu autora</h1>
+    </div>
 
     <button
       type="button"
@@ -14,54 +15,42 @@
     >
       Osveži
     </button>
-  </div>
+  </header>
 
   @if (error(); as message) {
-    <p class="message error" role="alert">
-      {{ message }}
-    </p>
+    <p class="alert" role="alert">{{ message }}</p>
   }
 
   @if (success(); as message) {
-    <p class="message success" role="status">
-      {{ message }}
-    </p>
+    <p class="success" role="status">{{ message }}</p>
   }
 
   @if (loading()) {
-    <p>Učitavanje...</p>
+    <p class="state">Učitavanje...</p>
   } @else if (!loadFailed()) {
-    <p class="count">
-      Zahtevi na čekanju: {{ requests().length }}
-    </p>
+    <p class="muted count">Zahtevi na čekanju: {{ requests().length }}</p>
 
     <div class="request-list">
       @for (request of requests(); track request.id) {
-        <article class="request-card">
+        <article class="card request-card">
           <div class="request-header">
             <div>
-              <h3>
-                {{ request.first_name }} {{ request.last_name }}
-              </h3>
+              <h3>{{ request.first_name }} {{ request.last_name }}</h3>
 
-              <p class="email">{{ request.email }}</p>
+              <p class="email muted">{{ request.email }}</p>
             </div>
 
-            <span class="status pending">
-              Na čekanju
-            </span>
+            <span class="status pending">Na čekanju</span>
           </div>
 
-          <p class="date">
+          <p class="date muted">
             Datum podnošenja:
             {{ request.created_at | date: 'dd.MM.yyyy. HH:mm' }}
           </p>
 
           @if (rejectingId() === request.id) {
-            <div class="rejection-form">
-              <label [attr.for]="'reason-' + request.id">
-                Razlog odbijanja
-              </label>
+            <div class="rejection-form field">
+              <label [attr.for]="'reason-' + request.id">Razlog odbijanja</label>
 
               <textarea
                 [id]="'reason-' + request.id"
@@ -74,18 +63,14 @@
                 required
               ></textarea>
 
-              <small>
-                {{ rejectReason().length }}/2000 karaktera
-              </small>
+              <small class="hint">{{ rejectReason().length }}/2000 karaktera</small>
 
               <div class="actions">
                 <button
                   class="btn danger"
                   type="button"
                   [disabled]="
-                    !rejectReason().trim() ||
-                    rejectReason().length > 2000 ||
-                    busyId() !== null
+                    !rejectReason().trim() || rejectReason().length > 2000 || busyId() !== null
                   "
                   (click)="reject()"
                 >
@@ -129,9 +114,7 @@
           }
         </article>
       } @empty {
-        <div class="empty">
-          Trenutno nema zahteva na čekanju.
-        </div>
+        <div class="empty">Trenutno nema zahteva na čekanju.</div>
       }
     </div>
   }

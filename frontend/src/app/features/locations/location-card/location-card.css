@@ -1,0 +1,83 @@
+:host {
+  display: block;
+}
+
+/* Cela kartica je link, ali ne izgleda kao link */
+.location-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+  color: var(--color-text);
+  text-decoration: none;
+  transition: border-color var(--transition);
+}
+.location-card:hover {
+  color: var(--color-text);
+  border-color: var(--forest-olive);
+}
+.location-card:hover h3 {
+  color: var(--burgundy);
+}
+
+/* Sve slike imaju iste proporcije */
+.media {
+  aspect-ratio: 3 / 2;
+  background: var(--sand-tint);
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+.media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.no-image {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+}
+h3 {
+  transition: color var(--transition);
+}
+.fish,
+.author {
+  margin: 0;
+}
+.fish {
+  color: var(--text-muted);
+}
+.author {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+/* Podnožje je uvek na dnu kartice, pa su kartice u redu poravnate */
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: auto;
+  padding-top: var(--space-3);
+  border-top: var(--border-width) solid var(--color-border);
+}
+.stats {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  white-space: nowrap;
+}

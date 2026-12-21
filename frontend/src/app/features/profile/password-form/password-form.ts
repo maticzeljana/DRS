@@ -20,7 +20,6 @@ function passwordsDiffer(group: AbstractControl): ValidationErrors | null {
   selector: 'app-password-form',
   imports: [ReactiveFormsModule],
   templateUrl: './password-form.html',
-  styleUrl: './password-form.css',
 })
 export class PasswordForm {
   private readonly fb = inject(NonNullableFormBuilder);

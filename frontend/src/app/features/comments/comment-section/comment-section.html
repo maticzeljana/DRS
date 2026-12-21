@@ -1,41 +1,54 @@
 <section class="card">
-  <h3>Komentari ({{ items().length }})</h3>
+  <div class="section-head">
+    <h3>Komentari ({{ items().length }})</h3>
+  </div>
 
   <form [formGroup]="form" (ngSubmit)="submit(fileInput)" novalidate>
-    <label>
+    <label class="field">
       Naslov
       <input formControlName="title" placeholder="npr. Odlično mesto za šarana" />
       @if (invalid('title')) {
-        <small class="err">Naslov mora imati 2–120 znakova.</small>
+        <small class="error">Naslov mora imati 2–120 znakova.</small>
       }
     </label>
-    <label>
+    <label class="field">
       Tekst
-      <textarea formControlName="text" rows="3" placeholder="Podeli iskustvo sa ove lokacije"></textarea>
+      <textarea
+        formControlName="text"
+        rows="3"
+        placeholder="Podeli iskustvo sa ove lokacije"
+      ></textarea>
       @if (invalid('text')) {
-        <small class="err">Unesi tekst komentara (najviše 2000 znakova).</small>
+        <small class="error">Unesi tekst komentara (najviše 2000 znakova).</small>
       }
     </label>
 
-    <label>
+    <label class="field">
       Slika ulova (opciono)
-      <input #fileInput type="file" accept="image/jpeg,image/png,image/webp" (change)="onImage($event)" />
+      <input
+        #fileInput
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        (change)="onImage($event)"
+      />
       @if (imageMsg(); as msg) {
-        <small class="err">{{ msg }}</small>
+        <small class="error">{{ msg }}</small>
       }
     </label>
 
     @if (error(); as msg) {
-      <p class="err">{{ msg }}</p>
+      <p class="alert" role="alert">{{ msg }}</p>
     }
 
-    <div><button type="submit" [disabled]="sending()">Pošalji komentar</button></div>
+    <div class="actions">
+      <button type="submit" class="btn" [disabled]="sending()">Pošalji komentar</button>
+    </div>
   </form>
 
   @if (loaded() === null) {
-    <p>Učitavanje komentara…</p>
+    <p class="state">Učitavanje komentara…</p>
   } @else if (loaded() === false) {
-    <p class="err">{{ loadError() }}</p>
+    <p class="alert" role="alert">{{ loadError() }}</p>
   } @else {
     <ul class="list">
       @for (c of items(); track c.id) {
@@ -44,7 +57,7 @@
             <strong>{{ c.author_name }}</strong>
             <span>{{ c.created_at | date: 'dd.MM.yyyy. HH:mm' }}</span>
             @if (c.user_id === myId) {
-              <button type="button" class="danger" (click)="remove(c)">Obriši</button>
+              <button type="button" class="btn danger small" (click)="remove(c)">Obriši</button>
             }
           </div>
           <h4>{{ c.title }}</h4>

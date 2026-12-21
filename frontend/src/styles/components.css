@@ -1,0 +1,514 @@
+/* Zajedničke komponente: dugmad, kartice, forme, oznake, poruke, tabele. */
+
+/* ---------- Dugmad ------------------------------------------------------ */
+/* .btn je primarno dugme (burgundy). Varijante: .secondary, .danger, .approve, .link */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: 0 var(--space-5);
+  border: var(--border-width) solid var(--color-primary);
+  border-radius: var(--radius);
+  background: var(--color-primary);
+  color: var(--warm-ivory);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--transition),
+    border-color var(--transition),
+    color var(--transition);
+}
+.btn:hover:not(:disabled):not(.disabled) {
+  background: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+  color: var(--ink);
+}
+.btn:disabled,
+.btn.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn.secondary {
+  background: transparent;
+  border-color: var(--forest-olive);
+  color: var(--forest-olive);
+}
+.btn.secondary:hover:not(:disabled):not(.disabled) {
+  background: var(--forest-olive);
+  border-color: var(--forest-olive);
+  color: var(--warm-ivory);
+}
+
+.btn.danger {
+  background: transparent;
+  border-color: var(--burgundy);
+  color: var(--burgundy);
+}
+.btn.danger:hover:not(:disabled):not(.disabled) {
+  background: var(--burgundy);
+  border-color: var(--burgundy);
+  color: var(--warm-ivory);
+}
+
+.btn.approve {
+  background: var(--forest-olive);
+  border-color: var(--forest-olive);
+  color: var(--warm-ivory);
+}
+
+/* Dugme koje izgleda kao link (npr. "Prikaži lozinke") */
+.btn.link {
+  min-height: 0;
+  padding: var(--space-1) 0;
+  border-color: transparent;
+  background: none;
+  color: var(--color-link);
+  font-size: var(--text-sm);
+  letter-spacing: 0;
+  text-transform: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.btn.link:hover:not(:disabled) {
+  background: none;
+  border-color: transparent;
+  color: var(--burgundy-dark);
+}
+
+.btn.small {
+  min-height: 2rem;
+  padding: 0 var(--space-3);
+  font-size: var(--text-xs);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.actions.end {
+  justify-content: flex-end;
+}
+.actions.between {
+  justify-content: space-between;
+}
+
+/* ---------- Kartice ----------------------------------------------------- */
+
+.card {
+  background: var(--color-surface);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space-5);
+}
+.card.flush {
+  padding: 0;
+  overflow: hidden;
+}
+.card > h2,
+.card > h3 {
+  margin-bottom: var(--space-4);
+}
+
+/* Istaknuta napomena unutar kartice (npr. rekordni ulov, razlog odbijanja) */
+.callout {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background: var(--amber-tint);
+  border-left: 3px solid var(--vintage-amber);
+}
+.callout.reject {
+  background: var(--burgundy-tint);
+  border-left-color: var(--burgundy);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Forme ------------------------------------------------------- */
+
+form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+label {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-heading);
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  min-height: var(--control-height);
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--border-input);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-md);
+  transition:
+    border-color var(--transition),
+    background-color var(--transition);
+}
+textarea {
+  padding: var(--space-3);
+  min-height: 7rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+select {
+  appearance: none;
+  padding-right: var(--space-6);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%234b5842' stroke-width='1.6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right var(--space-3) center;
+}
+input::placeholder,
+textarea::placeholder {
+  color: color-mix(in srgb, var(--ink) 55%, var(--surface));
+}
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 0;
+  border-color: var(--color-focus);
+}
+input:disabled,
+select:disabled,
+textarea:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+[aria-invalid='true'],
+input.ng-invalid.ng-touched,
+select.ng-invalid.ng-touched,
+textarea.ng-invalid.ng-touched {
+  border-color: var(--burgundy);
+  background: var(--burgundy-tint);
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  width: auto;
+  min-height: 0;
+  accent-color: var(--forest-olive);
+}
+input[type='file'] {
+  padding: var(--space-2) var(--space-3);
+  min-height: 0;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+input[type='file']::file-selector-button {
+  margin-right: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-width) solid var(--forest-olive);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--forest-olive);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-5);
+}
+legend {
+  padding: 0 var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-heading);
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-md);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--color-text);
+}
+
+/* Greška ispod polja */
+.error {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--burgundy);
+}
+.hint {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+/* Polje za lozinku sa dugmetom "Prikaži" unutar polja */
+.password {
+  position: relative;
+}
+.password input {
+  padding-right: 5.5rem;
+}
+.password .link {
+  position: absolute;
+  right: var(--space-3);
+  top: 50%;
+  transform: translateY(-50%);
+  border: 0;
+  background: none;
+  color: var(--color-link);
+  font: inherit;
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* ---------- Oznake i statusi -------------------------------------------- */
+
+.badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.badge,
+.status {
+  display: inline-block;
+  padding: 0.15rem var(--space-2);
+  border: var(--border-width) solid color-mix(in srgb, var(--sage-green) 55%, var(--surface));
+  border-radius: var(--radius);
+  background: var(--sage-tint);
+  color: var(--ink);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.badge.tag {
+  background: transparent;
+  border-color: var(--color-border);
+  color: var(--text-muted);
+}
+.status.pending {
+  background: var(--amber-tint);
+  border-color: var(--vintage-amber);
+}
+.status.approved {
+  background: var(--sage-tint);
+  border-color: var(--sage-green);
+}
+.status.rejected {
+  background: var(--burgundy-tint);
+  border-color: var(--burgundy);
+  color: var(--burgundy);
+}
+
+/* ---------- Poruke i stanja --------------------------------------------- */
+
+.alert,
+.success,
+.notice {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-left: 3px solid;
+  border-radius: var(--radius);
+  font-size: var(--text-md);
+  color: var(--ink);
+}
+.alert {
+  background: var(--burgundy-tint);
+  border-left-color: var(--burgundy);
+}
+.success {
+  background: var(--sage-tint);
+  border-left-color: var(--sage-green);
+}
+p.notice {
+  background: var(--amber-tint);
+  border-left-color: var(--vintage-amber);
+}
+
+/* Učitavanje i prazno stanje */
+.state,
+.empty {
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+  color: var(--text-muted);
+}
+.empty {
+  border: var(--border-width) dashed var(--color-border);
+  border-radius: var(--radius);
+}
+
+/* ---------- Tabele ------------------------------------------------------- */
+
+.table-wrap {
+  overflow-x: auto;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-md);
+}
+th {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: var(--border-width) solid var(--border-input);
+  text-align: left;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+td {
+  padding: var(--space-3);
+  border-bottom: var(--border-width) solid var(--color-border);
+  vertical-align: middle;
+}
+tr.is-record {
+  background: var(--amber-tint);
+}
+td.row-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  white-space: nowrap;
+}
+
+/* ---------- Slike -------------------------------------------------------- */
+
+.thumb {
+  display: block;
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: var(--radius);
+  border: var(--border-width) solid var(--color-border);
+}
+.preview {
+  display: block;
+  max-width: 14rem;
+  border-radius: var(--radius);
+  border: var(--border-width) solid var(--color-border);
+}
+
+/* ---------- Prijava i registracija (stranice bez glavne navigacije) ------ */
+
+.auth-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: var(--space-6) var(--gutter);
+}
+.auth-card {
+  width: 100%;
+  max-width: 28rem;
+}
+.auth-card.wide {
+  max-width: 40rem;
+}
+.auth-brand {
+  margin: 0 0 var(--space-5);
+  text-align: center;
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  font-weight: 600;
+  color: var(--color-heading);
+}
+.auth-brand::after {
+  content: '';
+  display: block;
+  width: 3rem;
+  margin: var(--space-3) auto 0;
+  border-top: 2px solid var(--vintage-amber);
+}
+.auth-card .subtitle {
+  margin: var(--space-2) 0 var(--space-5);
+  color: var(--text-muted);
+}
+.auth-card .switch {
+  margin: 0;
+  text-align: center;
+  font-size: var(--text-md);
+  color: var(--text-muted);
+}
+.auth-card .already,
+.auth-card .created {
+  display: grid;
+  gap: var(--space-4);
+  text-align: center;
+}
+
+/* ---------- Stranice sa porukom (403, 404) ------------------------------- */
+
+.state-page {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-7) var(--space-5);
+  text-align: center;
+}
+.state-page p {
+  margin: 0;
+  color: var(--text-muted);
+}
+.state-page .btn {
+  margin-top: var(--space-3);
+}
+
+.auth-card h1 {
+  font-size: var(--text-2xl);
+}
+.auth-card .success.created {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+td.empty-cell {
+  padding: var(--space-6) var(--space-4);
+  text-align: center;
+  color: var(--text-muted);
+}

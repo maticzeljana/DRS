@@ -1,40 +1,45 @@
-<section class="page">
+<section class="page narrow">
   <a class="back" routerLink="/locations">← Sve lokacije</a>
 
-  <div class="detail form-card">
-    <h2>{{ isEdit ? 'Izmena lokacije' : 'Nova lokacija' }}</h2>
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">Lokacije</p>
+      <h1>{{ isEdit ? 'Izmena lokacije' : 'Nova lokacija' }}</h1>
+    </div>
+  </header>
 
+  <div class="card">
     @if (loading()) {
-      <p>Učitavanje lokacije…</p>
+      <p class="state">Učitavanje lokacije…</p>
     }
 
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-      <label>
+      <label class="field">
         Naziv lokacije
         <input formControlName="name" placeholder="npr. Dunav kod Banatske Palanke" />
         @if (invalid('name')) {
-          <small class="err">Naziv mora imati 2–150 znakova.</small>
+          <small class="error">Naziv mora imati 2–150 znakova.</small>
         }
       </label>
 
-      <div class="two">
-        <label>
+      <div class="row">
+        <label class="field">
           Geografska širina (−90 do 90)
           <input type="number" step="any" formControlName="latitude" />
           @if (invalid('latitude')) {
-            <small class="err">Unesi broj od −90 do 90.</small>
+            <small class="error">Unesi broj od −90 do 90.</small>
           }
         </label>
-        <label>
+        <label class="field">
           Geografska dužina (−180 do 180)
           <input type="number" step="any" formControlName="longitude" />
           @if (invalid('longitude')) {
-            <small class="err">Unesi broj od −180 do 180.</small>
+            <small class="error">Unesi broj od −180 do 180.</small>
           }
         </label>
       </div>
 
-      <label>
+      <label class="field">
         Tip vode
         <input formControlName="water_type" list="water-types" placeholder="reka, jezero…" />
         <datalist id="water-types">
@@ -43,53 +48,53 @@
           }
         </datalist>
         @if (invalid('water_type')) {
-          <small class="err">Tip vode mora imati 2–30 znakova.</small>
+          <small class="error">Tip vode mora imati 2–30 znakova.</small>
         }
       </label>
 
-      <label>
+      <label class="field">
         Ciljna riba (odvoji zarezom)
         <input formControlName="target_fish_text" placeholder="npr. som, šaran" />
         @if (invalid('target_fish_text')) {
-          <small class="err">Navedi bar jednu vrstu ribe (svaka 2–80 znakova, najviše 20).</small>
+          <small class="error">Navedi bar jednu vrstu ribe (svaka 2–80 znakova, najviše 20).</small>
         }
       </label>
 
-      <div class="two">
-        <label>
+      <div class="row">
+        <label class="field">
           Preporučena sezona
           <input formControlName="season" placeholder="npr. proleće–jesen" />
           @if (invalid('season')) {
-            <small class="err">Obavezno polje (najviše 50 znakova).</small>
+            <small class="error">Obavezno polje (najviše 50 znakova).</small>
           }
         </label>
-        <label>
+        <label class="field">
           Doba dana
           <input formControlName="time_of_day" placeholder="npr. zora" />
           @if (invalid('time_of_day')) {
-            <small class="err">Obavezno polje (najviše 50 znakova).</small>
+            <small class="error">Obavezno polje (najviše 50 znakova).</small>
           }
         </label>
       </div>
 
-      <div class="two">
-        <label>
+      <div class="row">
+        <label class="field">
           Trajanje izleta
           <input formControlName="duration" placeholder="npr. 4–6 sati" />
           @if (invalid('duration')) {
-            <small class="err">Obavezno polje (najviše 50 znakova).</small>
+            <small class="error">Obavezno polje (najviše 50 znakova).</small>
           }
         </label>
-        <label>
+        <label class="field">
           Preporučeni broj ribolovaca
           <input type="number" step="1" formControlName="anglers_count" />
           @if (invalid('anglers_count')) {
-            <small class="err">Unesi ceo broj od 1 do 100.</small>
+            <small class="error">Unesi ceo broj od 1 do 100.</small>
           }
         </label>
       </div>
 
-      <label>
+      <label class="field">
         Težina ribolova
         <select formControlName="difficulty">
           @for (d of difficulties; track d[0]) {
@@ -98,19 +103,19 @@
         </select>
       </label>
 
-      <label>
+      <label class="field">
         Oprema i mamci
         <textarea rows="3" formControlName="equipment"></textarea>
         @if (invalid('equipment')) {
-          <small class="err">Obavezno polje (najviše 2000 znakova).</small>
+          <small class="error">Obavezno polje (najviše 2000 znakova).</small>
         }
       </label>
 
-      <label>
+      <label class="field">
         Koraci / tehnika ribolova
         <textarea rows="3" formControlName="technique"></textarea>
         @if (invalid('technique')) {
-          <small class="err">Obavezno polje (najviše 2000 znakova).</small>
+          <small class="error">Obavezno polje (najviše 2000 znakova).</small>
         }
       </label>
 
@@ -124,24 +129,24 @@
         }
       </fieldset>
 
-      <label>
+      <label class="field">
         Slika lokacije (JPEG, PNG ili WEBP, do 5 MB)
         @if (currentImageUrl) {
-          <img class="thumb" [src]="currentImageUrl" alt="Trenutna slika" />
+          <img class="preview" [src]="currentImageUrl" alt="Trenutna slika" />
         }
         <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onFile($event)" />
         @if (imageError(); as msg) {
-          <small class="err">{{ msg }}</small>
+          <small class="error">{{ msg }}</small>
         }
       </label>
 
       @if (serverError(); as msg) {
-        <p class="err">{{ msg }}</p>
+        <p class="alert" role="alert">{{ msg }}</p>
       }
 
       <div class="actions">
         <button type="submit" class="btn" [disabled]="saving() || locked()">Sačuvaj</button>
-        <a routerLink="/locations">Otkaži</a>
+        <a class="btn secondary" routerLink="/locations">Otkaži</a>
       </div>
     </form>
   </div>

@@ -15,7 +15,6 @@ import { apiErrorMessage, imageError, notInFuture } from '../catch-validators';
   selector: 'app-catch-form',
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './catch-form.html',
-  styleUrl: '../catches.css',
 })
 export class CatchForm implements OnInit {
   private readonly fb = inject(FormBuilder);

@@ -1,31 +1,23 @@
 <section class="page">
   <a class="back" routerLink="/locations">← Sve lokacije</a>
-  <h2>Omiljene lokacije</h2>
+
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">Moja lista</p>
+      <h1>Omiljene lokacije</h1>
+    </div>
+  </header>
 
   @if (loading()) {
-    <p>Učitavanje…</p>
+    <p class="state">Učitavanje…</p>
   } @else if (error(); as msg) {
-    <p class="err">{{ msg }}</p>
+    <p class="alert" role="alert">{{ msg }}</p>
   } @else {
     <div class="grid">
       @for (l of items(); track l.id) {
-        <a class="loc-card" [routerLink]="['/locations', l.id]">
-          @if (l.image_url) {
-            <img class="thumb" [src]="l.image_url" [alt]="l.name" />
-          } @else {
-            <div class="thumb empty">🎣</div>
-          }
-          <div class="info">
-            <h3>{{ l.name }}</h3>
-            <span class="muted">{{ l.water_type }} · {{ l.target_fish.join(', ') }}</span>
-            <div class="badges">
-              <span class="badge">{{ difficultyLabels[l.difficulty] }}</span>
-            </div>
-            <small class="muted">Autor: {{ l.author_name }}</small>
-          </div>
-        </a>
+        <app-location-card [location]="l" />
       } @empty {
-        <p>Još nema omiljenih lokacija.</p>
+        <p class="empty">Još nema omiljenih lokacija.</p>
       }
     </div>
   }

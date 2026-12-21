@@ -1,4 +1,15 @@
-/* You can add global styles to this file, and also import other style files */
-body {
-  margin: 0;
-}
+/* Globalni stilovi aplikacije. Redosled je bitan: fontovi, tokeni, osnova, raspored, komponente. */
+
+/* Fontovi su deo aplikacije (npm paketi), pa rade i bez interneta i u Dockeru.
+   Latin-ext podskup sadrži srpska slova č, ć, š, ž, đ. */
+@import '@fontsource/cormorant-garamond/500.css';
+@import '@fontsource/cormorant-garamond/600.css';
+@import '@fontsource/cormorant-garamond/700.css';
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+
+@import './styles/tokens.css';
+@import './styles/base.css';
+@import './styles/layout.css';
+@import './styles/components.css';
