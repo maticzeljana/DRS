@@ -24,6 +24,7 @@ from sqlalchemy.exc import IntegrityError
 from backend.infra.persistence.models.role_request_email import (
     RoleRequestEmail,
 )
+from backend.infra.websocket import emit_to_admins
 
 logger = logging.getLogger(__name__)
 
@@ -87,6 +88,12 @@ def submit_request(user_id: int) -> RoleRequest:
         db.session.rollback()
         raise
 
+    # The request is already committed. A socket failure must not trigger a retry.
+    try:
+        emit_to_admins("role_request:new", {"id": role_request.id})
+    except Exception:
+        logger.exception("Failed to notify admins of a new role request")
+    
     return role_request
 
 
