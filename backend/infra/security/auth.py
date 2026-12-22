@@ -17,25 +17,15 @@ vidi register_jwt_handlers.
 from functools import wraps
 
 from flask import g
-from flask_jwt_extended import get_jwt_identity, verify_jwt_in_request
-
+from flask_jwt_extended import get_current_user, verify_jwt_in_request
 from backend.bootstrap.extensions import db
 from backend.domain import AuthenticationError, PermissionDeniedError, UserRole
 from backend.infra.persistence.models import User
 from backend.infra.redis import token_blocklist
 
-
 def _load_user() -> User:
-    verify_jwt_in_request()  # baca grešku sa 401 ako token nedostaje, nevažeći je ili istekao
-    try:
-        user_id = int(get_jwt_identity())
-    except (TypeError, ValueError):
-        raise AuthenticationError("Neispravan token.")
-    user = db.session.get(User, user_id)
-    if user is None:
-        # Nalog je obrisan, a token još važi.
-        raise AuthenticationError("Korisnik više ne postoji. Prijavite se ponovo.")
-    return user
+    verify_jwt_in_request()
+    return get_current_user()
 
 
 def current_user() -> User:
@@ -72,6 +62,24 @@ def role_required(*roles: UserRole):
 
 def register_jwt_handlers(manager) -> None:
 
+    @manager.user_lookup_loader
+    def lookup_user(_header, payload):
+        try:
+            user_id = int(payload["sub"])
+        except (KeyError, TypeError, ValueError):
+            raise AuthenticationError("Neispravan token.") from None
+
+        if not 1 <= user_id <= 2_147_483_647:
+            raise AuthenticationError("Neispravan token.")
+
+        return db.session.get(User, user_id)
+
+    @manager.user_lookup_error_loader
+    def missing_user(_header, _payload):
+        return {
+            "error": "Korisnik više ne postoji. Prijavite se ponovo."
+        }, 401
+    
     @manager.unauthorized_loader
     def missing_token(_reason):
         return {"error": "Potrebna je prijava."}, 401

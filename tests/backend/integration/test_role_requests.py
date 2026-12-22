@@ -990,3 +990,114 @@ def test_admin_lists_all_users_and_deletes_account(client, app):
     assert client.get(MY_URL, headers=old_token).status_code == 401
     remaining = client.get(USERS_URL, headers=admin).get_json()
     assert {u["id"] for u in remaining} == {2, 3, 4}
+
+def test_delete_admin_disconnects_all_their_sockets(
+    client, app, monkeypatch
+):
+    from backend.api import websocket
+    from backend.bootstrap.extensions import socketio
+
+    socketio.init_app(app, async_mode="threading")
+    websocket.register_socket_handlers()
+
+    monkeypatch.setattr(
+        websocket,
+        "is_token_blacklisted",
+        lambda jti: False,
+    )
+
+    with app.app_context():
+        db.session.get(User, 4).role = UserRole.ADMIN.value
+        db.session.commit()
+
+    token = headers(app, 4)["Authorization"].split()[1]
+    other_token = headers(app, 3)["Authorization"].split()[1]
+
+    first = socketio.test_client(
+        app, auth={"token": token}
+    )
+
+    second = socketio.test_client(
+        app, auth={"token": token}
+    )
+
+    other = socketio.test_client(
+        app, auth={"token": other_token}
+    )
+
+    try:
+        assert first.is_connected()
+        assert second.is_connected()
+        assert other.is_connected()
+
+        response = client.delete(
+            f"{USERS_URL}/4",
+            headers=headers(app, 3),
+        )
+
+        assert response.status_code == 204
+
+        assert not first.is_connected()
+        assert not second.is_connected()
+        assert other.is_connected()
+
+        assert not socketio.test_client(
+            app, auth={"token": token}
+        ).is_connected()
+
+    finally:
+        for connection in (first, second, other):
+            if connection.is_connected():
+                connection.disconnect()
+
+def test_failed_delete_keeps_sockets_connected(
+    app, monkeypatch
+):
+    from backend.services import admin_user_service
+
+    disconnect = MagicMock()
+
+    monkeypatch.setattr(
+        admin_user_service,
+        "disconnect_user",
+        disconnect,
+    )
+
+    with app.app_context():
+        monkeypatch.setattr(
+            db.session,
+            "commit",
+            MagicMock(side_effect=RuntimeError),
+        )
+
+        with pytest.raises(RuntimeError):
+            admin_user_service.delete_user(3, 4)
+
+        disconnect.assert_not_called()
+
+        assert db.session.get(User, 4) is not None
+
+@pytest.mark.parametrize("path", [
+    "/api/locations",
+    "/api/catches/mine",
+    "/api/locations/1/comments",
+])
+def test_deleted_user_token_rejected_on_jwt_routes(
+    client, app, path
+):
+    token = headers(app, 1)
+
+    deleted = client.delete(
+        f"{USERS_URL}/1",
+        headers=headers(app, 3),
+    )
+
+    assert deleted.status_code == 204
+
+    response = client.get(
+        path,
+        headers=token,
+    )
+
+    assert response.status_code == 401
+    assert "ne postoji" in response.get_json()["error"]

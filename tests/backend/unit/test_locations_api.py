@@ -37,6 +37,22 @@ def fake_location(**override):
     return SimpleNamespace(**data)
 
 @pytest.fixture(autouse=True)
+def existing_user(monkeypatch):
+    from backend.infra.security import auth
+
+    user = SimpleNamespace(id=1)
+
+    session = SimpleNamespace(
+        get=lambda model, pk: user if pk == 1 else None
+    )
+
+    monkeypatch.setattr(
+        auth,
+        "db",
+        SimpleNamespace(session=session),
+    )
+
+@pytest.fixture(autouse=True)
 def no_stats(monkeypatch):
     """attach_stats pita bazu, a ovde se proverava samo HTTP sloj."""
     monkeypatch.setattr(location_service, "attach_stats", lambda locations, user_id: locations)

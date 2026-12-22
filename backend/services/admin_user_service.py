@@ -3,6 +3,7 @@ from sqlalchemy import delete, select
 from backend.bootstrap.extensions import db
 from backend.domain import ConflictError, NotFoundError
 from backend.infra.persistence.models import User
+from backend.infra.websocket.service import disconnect_user
 
 
 def list_users():
@@ -27,3 +28,5 @@ def delete_user(admin_id: int, user_id: int) -> None:
     except Exception:
         db.session.rollback()
         raise
+
+    disconnect_user(user_id)
