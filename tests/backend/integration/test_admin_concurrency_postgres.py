@@ -289,3 +289,25 @@ def test_postgres_allows_multiple_historical_requests(
             user_id=angler_id,
             status="pending",
         ).count() == 1
+
+
+def test_delete_user_cascades_to_requests(postgres_app, test_records):
+    from backend.services import admin_user_service
+
+    admin_id, _, user_id, request_id = test_records
+    with postgres_app.app_context():
+        admin_user_service.delete_user(admin_id, user_id)
+        assert db.session.get(User, user_id) is None
+        assert db.session.get(RoleRequest, request_id) is None
+        assert db.session.get(User, admin_id) is not None
+
+
+def test_delete_user_cascades_to_requests(postgres_app, test_records):
+    from backend.services import admin_user_service
+
+    admin_id, _, user_id, request_id = test_records
+    with postgres_app.app_context():
+        admin_user_service.delete_user(admin_id, user_id)
+        assert db.session.get(User, user_id) is None
+        assert db.session.get(RoleRequest, request_id) is None
+        assert db.session.get(User, admin_id) is not None

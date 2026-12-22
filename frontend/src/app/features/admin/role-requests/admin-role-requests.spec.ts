@@ -13,8 +13,7 @@ import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../core/auth.service';
 import { authInterceptor } from '../../../core/auth.interceptor';
 import { AdminRoleRequest } from '../admin-role-request.model';
-import { AdminRoleRequests } from './admin-role-requests';
-
+import { ADMIN_SOCKET, AdminRoleRequests } from './admin-role-requests';
 const URL = `${environment.apiUrl}/admin/role-requests`;
 
 const pending: AdminRoleRequest = {
@@ -32,12 +31,28 @@ describe('AdminRoleRequests', () => {
   let fixture: ComponentFixture<AdminRoleRequests>;
   let http: HttpTestingController;
   let root: HTMLElement;
+  let socket: jasmine.SpyObj<any>;
+
+  function receive(event: string): void {
+    const listener = socket.on.calls.allArgs().find(
+      ([name]: any[]) => name === event,
+    );
+
+    listener[1]();
+  }
 
   beforeEach(async () => {
+      socket = jasmine.createSpyObj('socket', [
+      'on',
+      'off',
+      'connect',
+      'disconnect',
+    ]);
     await TestBed.configureTestingModule({
       imports: [AdminRoleRequests],
       providers: [
         provideRouter([]),
+        { provide: ADMIN_SOCKET, useValue: () => socket },
         provideHttpClient(
           withInterceptors([authInterceptor]),
         ),
@@ -266,5 +281,44 @@ describe('AdminRoleRequests', () => {
 
     expect(root.textContent).toContain('Ana Anić');
     expect(root.textContent).not.toContain('Test greška');
+  });
+    it('updates on new requests and reconnect without losing a draft', () => {
+    load([pending]);
+
+    button('Odbij')!.click();
+    fixture.detectChanges();
+
+    enterReason('Draft');
+
+    const rows = [
+      pending,
+      { ...pending, id: 2, user_id: 8 },
+    ];
+
+    for (const event of ['role_request:new', 'connect']) {
+      receive(event);
+      load(rows);
+
+      expect(root.querySelectorAll('.request-card').length).toBe(2);
+      expect(root.querySelector('textarea')?.value).toBe('Draft');
+    }
+
+    fixture.destroy();
+
+    expect(socket.disconnect).toHaveBeenCalledTimes(1);
+
+    expect(socket.off).toHaveBeenCalledWith(
+      'role_request:new',
+      jasmine.any(Function),
+    );
+  });
+
+  it('catches up after a notification during initial loading', () => {
+    receive('role_request:new');
+
+    load([]);
+    load([pending]);
+
+    expect(root.textContent).toContain('Ana Anić');
   });
 });

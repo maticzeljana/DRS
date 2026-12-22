@@ -40,6 +40,21 @@ def fake_comment(**override):
     data.update(override)
     return SimpleNamespace(**data)
 
+@pytest.fixture(autouse=True)
+def existing_user(monkeypatch):
+    from backend.infra.security import auth
+
+    user = SimpleNamespace(id=1)
+
+    session = SimpleNamespace(
+        get=lambda model, pk: user if pk == 1 else None
+    )
+
+    monkeypatch.setattr(
+        auth,
+        "db",
+        SimpleNamespace(session=session),
+    )
 
 @pytest.fixture
 def auth(app):

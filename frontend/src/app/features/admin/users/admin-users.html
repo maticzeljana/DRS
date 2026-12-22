@@ -1,0 +1,36 @@
+<section class="page narrow">
+  <a class="back" routerLink="/admin/role-requests">← Zahtevi za ulogu autora</a>
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">Administracija</p>
+      <h1>Korisnici</h1>
+    </div>
+    <button class="btn secondary" (click)="load()" [disabled]="loading() || deleting() !== null">
+      Osveži
+    </button>
+  </header>
+  @if (error()) { <p class="alert" role="alert">{{ error() }}</p> }
+  @if (success()) { <p role="status">{{ success() }}</p> }
+  @if (loading()) {
+    <p role="status">Učitavanje korisnika...</p>
+  } @else {
+    @for (user of users(); track user.id) {
+      <article class="card person">
+        <div>
+          <strong>{{ user.first_name }} {{ user.last_name }}</strong>
+          <small>{{ user.email }} · {{ roles[user.role] }}</small>
+        </div>
+        @if (user.id === currentUser()?.id) {
+          <span>Vaš nalog</span>
+        } @else {
+          <button class="btn remove" [disabled]="deleting() !== null"
+                  [attr.aria-label]="'Obriši nalog ' + user.email" (click)="remove(user)">
+            {{ deleting() === user.id ? 'Brisanje...' : 'Obriši nalog' }}
+          </button>
+        }
+      </article>
+    } @empty {
+      @if (!error()) { <p>Nema korisnika.</p> }
+    }
+  }
+</section>

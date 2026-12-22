@@ -17,6 +17,9 @@ admin_bp = Blueprint(
     url_prefix="/admin",
 )
 
+from backend.api.schemas.admin_user import admin_users_schema
+from backend.services import admin_user_service
+
 
 @admin_bp.get("/role-requests")
 @role_required(UserRole.ADMIN)
@@ -51,3 +54,16 @@ def reject_role_request(request_id: int):
     )
 
     return role_request_schema.dump(role_request), 200
+
+
+@admin_bp.get("/users")
+@role_required(UserRole.ADMIN)
+def list_users():
+    return admin_users_schema.dump(admin_user_service.list_users()), 200
+
+
+@admin_bp.delete("/users/<int:user_id>")
+@role_required(UserRole.ADMIN)
+def delete_user(user_id: int):
+    admin_user_service.delete_user(current_user().id, user_id)
+    return "", 204

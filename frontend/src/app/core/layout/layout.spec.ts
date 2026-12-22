@@ -67,9 +67,25 @@ describe('Layout', () => {
   const links = () => Array.from(root.querySelectorAll('nav a')).map((a) => a.textContent!.trim());
   const active = () => Array.from(root.querySelectorAll('nav a.active')).map((a) => a.textContent!.trim());
 
-  it('ribolovac vidi samo opšte stavke', () => {
+  it('ribolovac vidi opšte stavke i zahtev za ulogu autora', () => {
     create('angler');
-    expect(links()).toEqual(['Lokacije', 'Moji ulovi']);
+
+    expect(links()).toEqual([
+      'Lokacije',
+      'Moji ulovi',
+      'Zahtev za ulogu autora',
+    ]);
+  });
+
+  it('administrator vidi zahteve i upravljanje korisnicima', () => {
+    create('admin');
+
+    expect(links()).toEqual([
+      'Lokacije',
+      'Moji ulovi',
+      'Zahtevi',
+      'Korisnici',
+    ]);
   });
 
   it('autor vidi i „Dodaj lokaciju“', () => {
@@ -86,6 +102,7 @@ describe('Layout', () => {
     fixture.detectChanges();
 
     expect(links()).toContain('Dodaj lokaciju');
+    expect(links()).not.toContain('Zahtev za ulogu autora');
     expect(root.querySelector('.role')?.textContent).toContain('Autor');
   });
 

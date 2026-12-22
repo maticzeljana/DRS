@@ -1,7 +1,4 @@
-import { inject } from '@angular/core';
-import { Router, Routes } from '@angular/router';
-
-import { AuthService } from './core/auth.service';
+import { Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/guards/auth.guard';
 
 export const routes: Routes = [
@@ -46,16 +43,8 @@ export const routes: Routes = [
           ).then((m) => m.RoleRequestPage),
       },
       {
-        path: 'admin/role-requests',
-        canActivate: [
-          () =>
-            inject(AuthService).hasRole('admin') ||
-            inject(Router).createUrlTree(['/forbidden']),
-        ],
-        loadComponent: () =>
-          import(
-            './features/admin/role-requests/admin-role-requests'
-          ).then((m) => m.AdminRoleRequests),
+        path: 'admin',
+        loadChildren: () => import('./features/admin/admin.routes').then(m => m.ADMIN_ROUTES),
       },
       {
         path: 'profile',
