@@ -960,3 +960,33 @@ def test_socket_failure_keeps_committed_request(client, app, monkeypatch):
     assert client.get(
         MY_URL, headers=headers(app)
     ).get_json() == response.get_json()
+
+
+USERS_URL = "/api/admin/users"
+
+
+@pytest.mark.parametrize("user_id, expected", [(None, 401), (1, 403), (2, 403)])
+def test_admin_users_access(client, app, user_id, expected):
+    auth = headers(app, user_id) if user_id else {}
+    assert client.get(USERS_URL, headers=auth).status_code == expected
+    assert client.delete(f"{USERS_URL}/4", headers=auth).status_code == expected
+    with app.app_context():
+        assert db.session.get(User, 4) is not None
+
+
+def test_admin_lists_all_users_and_deletes_account(client, app):
+    admin = headers(app, 3)
+    old_token = headers(app, 1)
+    result = client.get(USERS_URL, headers=admin)
+    assert result.status_code == 200
+    users = result.get_json()
+    assert {u["id"] for u in users} == {1, 2, 3, 4}
+    assert all(set(u) == {"id", "first_name", "last_name", "email", "role"}
+               for u in users)
+
+    assert client.delete(f"{USERS_URL}/3", headers=admin).status_code == 409
+    assert client.delete(f"{USERS_URL}/1", headers=admin).status_code == 204
+    assert client.delete(f"{USERS_URL}/1", headers=admin).status_code == 404
+    assert client.get(MY_URL, headers=old_token).status_code == 401
+    remaining = client.get(USERS_URL, headers=admin).get_json()
+    assert {u["id"] for u in remaining} == {2, 3, 4}
