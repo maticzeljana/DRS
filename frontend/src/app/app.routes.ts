@@ -46,6 +46,10 @@ export const routes: Routes = [
           ).then((m) => m.RoleRequestPage),
       },
       {
+        path: 'admin',
+        loadChildren: () => import('./features/admin/admin.routes').then(m => m.ADMIN_ROUTES),
+      },
+      {
         path: 'admin/role-requests',
         canActivate: [
           () =>
