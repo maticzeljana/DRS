@@ -908,3 +908,55 @@ def test_worker_rolls_back_on_database_commit_failure(
         assert notification.sent_at is None
 
     smtp_sender.assert_called_once()
+
+def test_new_request_notifies_admins_once(client, app, monkeypatch):
+    from backend.api import websocket
+    from backend.bootstrap.extensions import socketio
+
+    socketio.init_app(app, async_mode="threading")
+    websocket.register_socket_handlers()
+    monkeypatch.setattr(
+        websocket, "is_token_blacklisted", lambda jti: False
+    )
+
+    def connect(user_id):
+        token = headers(app, user_id)["Authorization"].split()[1]
+        return socketio.test_client(app, auth={"token": token})
+
+    admin = connect(3)
+    angler = connect(1)
+
+    try:
+        response = client.post(URL, headers=headers(app))
+
+        assert response.status_code == 201
+        assert client.post(URL, headers=headers(app)).status_code == 409
+
+        events = admin.get_received()
+
+        assert len(events) == 1
+        assert events[0]["name"] == "role_request:new"
+        assert events[0]["args"] == [{"id": response.get_json()["id"]}]
+        assert angler.get_received() == []
+
+    finally:
+        admin.disconnect()
+        angler.disconnect()
+
+
+def test_socket_failure_keeps_committed_request(client, app, monkeypatch):
+    notify = MagicMock(side_effect=RuntimeError("socket unavailable"))
+
+    monkeypatch.setattr(
+        role_request_service, "emit_to_admins", notify
+    )
+
+    response = client.post(URL, headers=headers(app))
+
+    assert response.status_code == 201
+
+    notify.assert_called_once()
+
+    assert client.get(
+        MY_URL, headers=headers(app)
+    ).get_json() == response.get_json()
