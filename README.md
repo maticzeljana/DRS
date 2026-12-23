@@ -18,8 +18,8 @@ A distributed web application for anglers to discover and share fishing location
 |---|---|---|
 | Željana | Matić | Authentication, users and roles |
 | Jovana | Živanović | Locations, ratings, favorites, author profile |
-| Antonija | Mitić | Weather forecast and catch log |
-| Nikolina | Todorović | Comments, following, email, real-time events, reports |
+| Antonija | Mitić | Weather forecast and catch log, comments |
+| Nikolina | Todorović | Following, email, real-time events, reports |
 
 ## Project Overview
 
@@ -123,7 +123,6 @@ Linux and macOS:
 python -m venv venv
 source venv/bin/activate
 pip install -r backend/requirements.txt
-python -m backend.run
 ```
 
 Windows (PowerShell):
@@ -132,10 +131,7 @@ Windows (PowerShell):
 python -m venv venv
 venv\Scripts\Activate.ps1
 pip install -r backend/requirements.txt
-python -m backend.run
 ```
-
-The API is available at http://localhost:5000/api/health.
 
 ### 4. Database migrations
 
@@ -148,7 +144,40 @@ flask --app backend.run db upgrade
 
 Commit the generated file in `db/migrations/versions`.
 
-### 5. Frontend
+After migrations, load development seed data:
+
+```bash
+flask --app backend.run seed
+```
+
+### 5. Cloudinary configuration
+
+Copy `.env.example` to `.env` and set `CLOUDINARY_URL` to the value from the
+Cloudinary Dashboard:
+
+```text
+CLOUDINARY_URL=cloudinary://API_KEY:API_SECRET@CLOUD_NAME
+```
+
+Do not commit the real `.env` or Cloudinary credentials.
+
+Start the backend after migrations:
+
+Linux and macOS:
+
+```bash
+python -m backend.run
+```
+
+Windows (PowerShell):
+
+```powershell
+python -m backend.run
+```
+
+The API is available at http://localhost:5000/api/health.
+
+### 6. Frontend
 
 ```
 cd frontend
@@ -158,7 +187,7 @@ npm start
 
 The application is available at http://localhost:4200.
 
-### 6. Role request email worker
+### 7. Role request email worker
 
 Role request approval and rejection notifications use a
 transactional outbox stored in PostgreSQL.
@@ -195,7 +224,7 @@ The outbox provides persistent delivery attempts, but duplicate
 emails are possible if the worker crashes after SMTP accepts
 a message and before the database transaction commits.
 
-### 7. Stopping
+### 8. Stopping
 
 ```
 docker compose down

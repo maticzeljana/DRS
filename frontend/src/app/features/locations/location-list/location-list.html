@@ -6,7 +6,7 @@
     </div>
     <div class="actions">
       <a class="btn secondary" routerLink="/locations/favorites">Omiljene</a>
-      @if (auth.hasRole('angler', 'author')) {
+      @if (auth.hasRole('angler')) {
         <a class="btn secondary" routerLink="/role-requests">Zahtev za ulogu autora</a>
       }
       @if (auth.hasRole('admin')) {

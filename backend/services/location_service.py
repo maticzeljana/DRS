@@ -7,12 +7,17 @@ from backend.infra.persistence.models import Location, User
 from backend.infra.persistence.models.favorite import Favorite
 from backend.infra.persistence.models.rating import Rating
 
+MAX_DATABASE_ID = 2_147_483_647
+
 
 def list_all() -> list[Location]:
     return Location.query.order_by(Location.id.desc()).all()
 
 
 def get(location_id: int) -> Location:
+    if location_id > MAX_DATABASE_ID:
+        raise NotFoundError("Lokacija nije pronađena.")
+
     location = db.session.get(Location, location_id)
     if location is None:
         raise NotFoundError("Lokacija ne postoji.")
