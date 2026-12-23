@@ -83,6 +83,14 @@ def test_get_missing_is_404(client, auth, monkeypatch):
     assert res.get_json() == {"error": "Lokacija ne postoji."}
 
 
+def test_get_overflow_id_is_404(client, auth, monkeypatch):
+    get = MagicMock(side_effect=NotFoundError("Lokacija nije pronađena."))
+    monkeypatch.setattr(location_service, "get", get)
+    res = client.get(f"{URL}/99999999999", headers=auth)
+    assert res.status_code == 404
+    assert res.get_json() == {"error": "Lokacija nije pronađena."}
+
+
 def test_create_returns_201_and_passes_user_id(client, auth, monkeypatch):
     create = MagicMock(return_value=fake_location())
     monkeypatch.setattr(location_service, "create", create)

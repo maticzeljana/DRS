@@ -66,6 +66,12 @@ def test_get_missing_location(fake_db):
         location_service.get(99)
 
 
+def test_get_rejects_database_id_overflow(fake_db):
+    with pytest.raises(NotFoundError):
+        location_service.get(99_999_999_999)
+    fake_db.session.get.assert_not_called()
+
+
 def test_owner_can_update(fake_db):
     loc = existing(author_id=1)
     fake_db.session.get.return_value = loc
