@@ -6,6 +6,7 @@
 #if __name__ == "__main__":
 #    socketio.run(app, host="0.0.0.0", port=5000, debug=True)
 
+import os
 import logging
 from multiprocessing import freeze_support
 
@@ -22,7 +23,7 @@ def main():
         app,
         host="0.0.0.0",
         port=5000,
-        debug=True,
+        debug=os.getenv("FLASK_DEBUG", "false").lower() == "true",
         use_reloader=False,
     )
 
