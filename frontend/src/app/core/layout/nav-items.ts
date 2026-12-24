@@ -26,4 +26,9 @@ export const NAV_ITEMS: NavItem[] = [
     path: '/admin/users',
     roles: ['admin'],
   },
+  {
+    label: 'Izveštaj',
+    path: '/admin/report',
+    roles: ['admin'],
+  },
 ];

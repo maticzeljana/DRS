@@ -85,6 +85,7 @@ describe('Layout', () => {
       'Moji ulovi',
       'Zahtevi',
       'Korisnici',
+      'Izveštaj',
     ]);
   });
 

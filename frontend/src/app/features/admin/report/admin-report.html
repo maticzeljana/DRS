@@ -1,0 +1,31 @@
+<section class="page narrow">
+  <a class="back" routerLink="/locations">← Nazad na lokacije</a>
+
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">Administracija</p>
+      <h1>Izveštaj</h1>
+    </div>
+  </header>
+
+  <div class="card" style="padding: 1.25rem">
+    <p>PDF sadrži top pet autora, najčešće ulovljenu vrstu ribe i ukupan broj ulova.</p>
+
+    <div class="actions">
+      <button type="button" class="btn" [disabled]="loading()" (click)="generate()">
+        {{ loading() ? 'Pravljenje izveštaja...' : 'Generiši izveštaj' }}
+      </button>
+
+      @if (pdfUrl()) {
+        <a class="btn secondary" [href]="pdfUrl()" download="izvestaj.pdf">Preuzmi PDF</a>
+      }
+    </div>
+
+    @if (pdfUrl()) {
+      <p class="success" role="status">Izveštaj je napravljen.</p>
+    }
+    @if (error()) {
+      <p class="alert" role="alert">{{ error() }}</p>
+    }
+  </div>
+</section>
