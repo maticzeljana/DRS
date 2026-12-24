@@ -1,0 +1,12 @@
+# Važi za Engine sliku (kontekst je koren repozitorijuma).
+# Sve se isključuje, pa se dozvoljavaju samo potrebni folderi.
+*
+!backend
+!db
+
+**/__pycache__
+**/*.pyc
+**/.env
+**/.env.*
+**/venv
+**/.venv
