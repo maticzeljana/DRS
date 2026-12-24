@@ -8,6 +8,7 @@ from backend.infra.notifications.email import (
 )
 from backend.infra.persistence.models import User
 from backend.infra.persistence.models.comment import Comment
+from backend.services.ids import is_db_id
 
 import logging
 
@@ -28,6 +29,8 @@ class LocationNotFound(Exception):
 def _location_with_author(location_id: int):
     """Naziv lokacije i podaci autora. Čita tabelu locations preko SQL-a,
     da ne bismo uvozile Jovanin model (dogovor tima)."""
+    if not is_db_id(location_id):
+        return None  # prevelik id: sigurno ne postoji, a u bazi bi izazvao 500
     return db.session.execute(
         sql(
             "SELECT l.name AS location_name, l.author_id, u.email AS author_email "
@@ -111,7 +114,7 @@ def create(user_id: int, location_id: int, data: dict, image_url: str | None = N
 
 
 def delete(comment_id: int, user_id: int) -> None:
-    comment = db.session.get(Comment, comment_id)
+    comment = db.session.get(Comment, comment_id) if is_db_id(comment_id) else None
     if comment is None:
         raise CommentNotFound()
     if comment.user_id != user_id:

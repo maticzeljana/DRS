@@ -3,6 +3,7 @@ from sqlalchemy import text
 
 from backend.bootstrap.extensions import db
 from backend.infra.persistence.models.catch import Catch
+from backend.services.ids import is_db_id
 
 
 class CatchNotFound(Exception):
@@ -18,7 +19,10 @@ class LocationNotFound(Exception):
 
 
 def _location_exists(location_id: int) -> bool:
-    # Proverava tabelu locations direktno, bez uvoza Jovaninog modela (dogovor tima)
+    # Proverava tabelu locations direktno, bez uvoza Jovaninog modela (dogovor tima).
+    # Prevelik id ne šaljemo u bazu (izazvao bi grešku 500), sigurno ne postoji.
+    if not is_db_id(location_id):
+        return False
     return db.session.execute(
         text("SELECT 1 FROM locations WHERE id = :id"), {"id": location_id}
     ).first() is not None
@@ -68,7 +72,7 @@ def create(user_id: int, location_id: int, data: dict, image_url: str | None = N
 
 
 def get_own(catch_id: int, user_id: int) -> Catch:
-    catch = db.session.get(Catch, catch_id)
+    catch = db.session.get(Catch, catch_id) if is_db_id(catch_id) else None
     if catch is None:
         raise CatchNotFound()
     if catch.user_id != user_id:
