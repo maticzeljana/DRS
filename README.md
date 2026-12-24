@@ -224,6 +224,14 @@ The outbox provides persistent delivery attempts, but duplicate
 emails are possible if the worker crashes after SMTP accepts
 a message and before the database transaction commits.
 
+### Gmail SMTP configuration
+
+1. Enable 2-Step Verification on your Google account.
+2. Generate an App Password at https://myaccount.google.com/apppasswords.
+3. Set SMTP_USERNAME and SMTP_FROM to your Gmail address.
+4. Set SMTP_PASSWORD to the generated 16-character App Password.
+5. Restart the backend and email worker.
+
 ### 8. Stopping
 
 ```
