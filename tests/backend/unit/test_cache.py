@@ -67,6 +67,17 @@ def test_works_without_redis():
     invalidate("popular")  # ne sme da baci grešku
 
 
+def test_set_error_does_not_break_loader_result():
+    broken = Mock()
+    broken.get.side_effect = [None, None]
+    broken.set.side_effect = RedisError("down")
+    set_redis(broken)
+
+    loader = Mock(return_value=[{"id": 1}])
+    assert get_or_load("popular", "10", 60, loader) == [{"id": 1}]
+    broken.set.assert_called_once()
+
+
 def test_loader_error_is_not_hidden():
     def failing():
         raise RuntimeError("baza")
