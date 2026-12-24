@@ -5,7 +5,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../../../core/auth.service';
 import { Comment } from '../comment.model';
 import { CommentService } from '../comment.service';
-import { imageError } from '../../catches/catch-validators';
+import { imageError, trimmedLength } from '../../catches/catch-validators';
 
 /**
  * Komentari jedne lokacije: lista + forma za novi komentar.
@@ -35,8 +35,8 @@ export class CommentSection {
   protected readonly imageMsg = signal<string | null>(null);
 
   protected readonly form = this.fb.nonNullable.group({
-    title: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(120)]],
-    text: ['', [Validators.required, Validators.maxLength(2000)]],
+    title: ['', [Validators.required, trimmedLength(2, 120)]],
+    text: ['', [Validators.required, trimmedLength(1, 2000)]],
   });
 
   /** Id prijavljenog korisnika (za dugme „Obriši“ na sopstvenim komentarima). */
@@ -80,7 +80,8 @@ export class CommentSection {
     }
     this.sending.set(true);
     this.error.set(null);
-    this.comments.create(this.locationId(), this.form.getRawValue(), this.image()).subscribe({
+    const { title, text } = this.form.getRawValue();
+    this.comments.create(this.locationId(), { title: title.trim(), text: text.trim() }, this.image()).subscribe({
       next: (c) => {
         this.items.update((list) => [c, ...list]);
         this.form.reset();

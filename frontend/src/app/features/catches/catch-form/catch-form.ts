@@ -4,7 +4,8 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { CatchInput } from '../catch.model';
 import { CatchService } from '../catch.service';
-import { apiErrorMessage, imageError, notInFuture } from '../catch-validators';
+import { todayIso } from '../../auth/register/register.validators';
+import { apiErrorMessage, imageError, notInFuture, trimmedLength } from '../catch-validators';
 
 /**
  * Jedna forma za oba slučaja:
@@ -22,7 +23,7 @@ export class CatchForm implements OnInit {
   private readonly router = inject(Router);
   private readonly catches = inject(CatchService);
 
-  protected readonly today = new Date().toISOString().slice(0, 10);
+  protected readonly today = todayIso(); // lokalni datum, ne UTC
   protected readonly saving = signal(false);
   protected readonly serverError = signal<string | null>(null);
   /** true dok se postojeći ulov učitava (samo kod izmene). */
@@ -38,7 +39,7 @@ export class CatchForm implements OnInit {
   protected locationId: number | null = null;
 
   protected readonly form = this.fb.nonNullable.group({
-    species: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(80)]],
+    species: ['', [Validators.required, trimmedLength(2, 80)]],
     weight_kg: [null as number | null, [Validators.required, Validators.min(0.01), Validators.max(500)]],
     length_cm: [null as number | null, [Validators.required, Validators.min(0.1), Validators.max(1000)]],
     caught_on: [this.today, [Validators.required, notInFuture]],
@@ -92,7 +93,8 @@ export class CatchForm implements OnInit {
     this.saving.set(true);
     this.serverError.set(null);
 
-    const data = this.form.getRawValue() as CatchInput;
+    const raw = this.form.getRawValue();
+    const data = { ...raw, species: raw.species.trim() } as CatchInput;
     const request =
       this.catchId !== null
         ? this.catches.update(this.catchId, data, this.image())

@@ -1,4 +1,4 @@
-from marshmallow import Schema, fields, validate
+from marshmallow import Schema, fields, pre_load, validate
 
 
 class CommentInSchema(Schema):
@@ -6,6 +6,14 @@ class CommentInSchema(Schema):
 
     title = fields.String(required=True, validate=validate.Length(min=2, max=120))
     text = fields.String(required=True, validate=validate.Length(min=1, max=2000))
+
+    @pre_load
+    def _strip_strings(self, data, **_kwargs):
+        # Razmaci se uklanjaju PRE provere dužine: naslov ili tekst od samih
+        # razmaka postaje "" i ne prolazi, pa se ni imejl autoru ne šalje.
+        if not isinstance(data, dict):
+            return data
+        return {k: v.strip() if isinstance(v, str) else v for k, v in data.items()}
 
 
 class CommentOutSchema(Schema):

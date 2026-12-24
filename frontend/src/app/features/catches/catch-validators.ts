@@ -1,10 +1,26 @@
-import { AbstractControl, ValidationErrors } from '@angular/forms';
+import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
 
-/** Datum ulova ne sme biti u budućnosti (isto pravilo kao na serveru). */
+import { todayIso } from '../auth/register/register.validators';
+
+/** Datum ulova ne sme biti u budućnosti. "Danas" se računa po LOKALNOM vremenu
+ *  (todayIso), a ne po UTC-u, pa se današnji datum ne odbija oko ponoći. */
 export function notInFuture(control: AbstractControl<string | null>): ValidationErrors | null {
   if (!control.value) return null;
-  const today = new Date().toISOString().slice(0, 10);
-  return control.value > today ? { future: true } : null;
+  return control.value > todayIso() ? { future: true } : null;
+}
+
+/** Dužina teksta BEZ razmaka na početku i kraju (isto kao strip na serveru).
+ *  Tekst od samih razmaka daje grešku 'blank', kao da je polje prazno. */
+export function trimmedLength(min: number, max: number): ValidatorFn {
+  return (control: AbstractControl<string | null>): ValidationErrors | null => {
+    const raw = control.value ?? '';
+    if (raw === '') return null; // prazno polje javlja Validators.required
+    const length = raw.trim().length;
+    if (length === 0) return { blank: true };
+    if (length < min) return { minlength: { requiredLength: min, actualLength: length } };
+    if (length > max) return { maxlength: { requiredLength: max, actualLength: length } };
+    return null;
+  };
 }
 
 /** Izvlači poruku iz {"error": "..."} odgovora backenda. */

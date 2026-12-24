@@ -1,6 +1,5 @@
 from flask import Blueprint, request
 from flask_jwt_extended import get_jwt_identity, jwt_required
-from marshmallow import ValidationError
 
 from backend.infra.media import save_image
 from backend.services import comment_service
@@ -22,9 +21,7 @@ def _current_user_id() -> int:
     return int(get_jwt_identity())
 
 
-@comments_bp.errorhandler(ValidationError)
-def _validation_error(e: ValidationError):
-    return {"error": "Neispravni podaci.", "fields": e.messages}, 400
+# Greške validacije obrađuje zajednički handler u backend/api/errors.py ("details").
 
 
 @comments_bp.errorhandler(LocationNotFound)
@@ -45,6 +42,7 @@ def _forbidden(_e):
 @comments_bp.get("/locations/<int:location_id>/comments")
 @jwt_required()
 def list_comments(location_id: int):
+    comment_service.ensure_location_exists(location_id)  # 404 za nepostojeću lokaciju
     return comments_out.dump(comment_service.list_for_location(location_id))
 
 

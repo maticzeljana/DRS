@@ -1,6 +1,5 @@
 from flask import Blueprint, request
 from flask_jwt_extended import get_jwt_identity, jwt_required
-from marshmallow import ValidationError
 
 from backend.infra.media import save_image
 from backend.services import catch_service
@@ -23,9 +22,8 @@ def _current_user_id() -> int:
     return int(get_jwt_identity())
 
 
-@catches_bp.errorhandler(ValidationError)
-def _validation_error(e: ValidationError):
-    return {"error": "Neispravni podaci.", "fields": e.messages}, 400
+# Greške validacije (marshmallow ValidationError) obrađuje zajednički handler u
+# backend/api/errors.py: {"error": "Neispravni podaci.", "details": {...}}, 400.
 
 
 @catches_bp.errorhandler(CatchNotFound)
@@ -48,6 +46,7 @@ def _forbidden(_e):
 @catches_bp.get("/locations/<int:location_id>/catches")
 @jwt_required()
 def list_location_catches(location_id: int):
+    catch_service.ensure_location_exists(location_id)  # 404 za nepostojeću lokaciju
     catches = catch_service.list_for_location(location_id)
     record = catch_service.record_for_location(location_id)
     return {
