@@ -20,7 +20,7 @@ admin_bp = Blueprint(
 )
 
 from backend.api.schemas.admin_user import admin_users_schema
-from backend.services import admin_user_service, report_service
+from backend.services import admin_user_service, report_service, statistics_service
 
 
 @admin_bp.get("/role-requests")
@@ -69,6 +69,12 @@ def list_users():
 def delete_user(user_id: int):
     admin_user_service.delete_user(current_user().id, user_id)
     return "", 204
+
+
+@admin_bp.get("/statistics")
+@role_required(UserRole.ADMIN)
+def statistics():
+    return statistics_service.get_statistics(), 200
 
 
 @admin_bp.get("/report")
