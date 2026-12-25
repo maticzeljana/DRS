@@ -15,6 +15,7 @@ from backend.infra.security.auth import register_jwt_handlers
 from backend.services import role_request_service
 from unittest.mock import MagicMock
 
+from sqlalchemy import delete
 from sqlalchemy.exc import IntegrityError
 
 from datetime import datetime, timedelta, timezone
@@ -54,8 +55,9 @@ def app():
     app.register_blueprint(api)
 
     with app.app_context():
-        db.drop_all()
-        db.create_all()
+        assert db.engine.dialect.name == "postgresql"
+        db.session.execute(delete(User))
+        db.session.commit()
 
         for user_id, role in [
             (1, UserRole.ANGLER),
@@ -85,7 +87,8 @@ def app():
 
     with app.app_context():
         db.session.remove()
-        db.drop_all()
+        db.session.execute(delete(User))
+        db.session.commit()
         db.engine.dispose()
 
 
