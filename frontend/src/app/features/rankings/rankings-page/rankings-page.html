@@ -1,0 +1,78 @@
+<section class="page">
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">Rang liste</p>
+      <h1>Popularno</h1>
+    </div>
+  </header>
+
+  <section aria-labelledby="popular-title">
+    <div class="section-head">
+      <h2 id="popular-title">Popularne lokacije</h2>
+    </div>
+
+    @if (locationsLoading()) {
+      <p class="state">Učitavanje…</p>
+    } @else if (locationsError(); as msg) {
+      <p class="alert" role="alert">{{ msg }}</p>
+    } @else {
+      <div class="grid">
+        @for (l of locations(); track l.id) {
+          <a class="card location-card" [routerLink]="['/locations', l.id]">
+            <div class="media">
+              @if (l.image_url; as src) {
+                <img [src]="src" [alt]="l.name" loading="lazy" />
+              } @else {
+                <span class="no-image">Bez slike</span>
+              }
+            </div>
+            <div class="content">
+              <p class="eyebrow">{{ l.water_type }}</p>
+              <h3>{{ l.name }}</h3>
+              <div class="foot">
+                <span class="badge">#{{ $index + 1 }}</span>
+                <span class="stats">
+                  @if (l.average_rating; as avg) {
+                    ★ {{ avg.toFixed(1) }} ({{ l.ratings_count }})
+                  } @else {
+                    Bez ocena
+                  }
+                  · ♥ {{ l.favorites_count }}
+                </span>
+              </div>
+              <p class="author">Autor: {{ l.author_name }}</p>
+            </div>
+          </a>
+        } @empty {
+          <p class="empty">Još nema ocenjenih ni omiljenih lokacija.</p>
+        }
+      </div>
+    }
+  </section>
+
+  <section aria-labelledby="authors-title">
+    <div class="section-head">
+      <h2 id="authors-title">Top autori</h2>
+    </div>
+
+    @if (authorsLoading()) {
+      <p class="state">Učitavanje…</p>
+    } @else if (authorsError(); as msg) {
+      <p class="alert" role="alert">{{ msg }}</p>
+    } @else {
+      <ol class="authors">
+        @for (a of authors(); track a.author_id) {
+          <li class="card author-row">
+            <span class="badge">#{{ $index + 1 }}</span>
+            <strong>{{ a.first_name }} {{ a.last_name }}</strong>
+            <span class="stats">
+              ★ {{ a.average_rating.toFixed(1) }} · ocenjenih lokacija: {{ a.rated_locations }}
+            </span>
+          </li>
+        } @empty {
+          <li class="empty">Još nema ocenjenih autora.</li>
+        }
+      </ol>
+    }
+  </section>
+</section>

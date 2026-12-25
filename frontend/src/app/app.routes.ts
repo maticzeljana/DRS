@@ -36,6 +36,11 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'popular',
+        loadComponent: () =>
+          import('./features/rankings/rankings-page/rankings-page').then((m) => m.RankingsPage),
+      },
+      {
         path: 'role-requests',
         loadComponent: () =>
           import(
