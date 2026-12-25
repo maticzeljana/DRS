@@ -54,6 +54,9 @@ jobs:
       - name: Run role request integration tests
         run: python -m pytest tests/backend/integration/test_role_requests.py -v
 
+      - name: Run top authors PostgreSQL test
+        run: python -m pytest tests/backend/integration/test_top_authors_postgres.py -v
+
       - name: Run PostgreSQL concurrency and constraint tests
         run: python -m pytest tests/backend/integration/test_admin_concurrency_postgres.py -v
 

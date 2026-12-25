@@ -46,6 +46,16 @@ def test_author_can_create(fake_db):
     fake_db.session.commit.assert_called_once()
 
 
+def test_create_invalidates_rankings(fake_db, monkeypatch):
+    invalidated = MagicMock()
+    monkeypatch.setattr(location_service, "invalidate_rankings", invalidated)
+    fake_db.session.get.return_value = user("author")
+
+    location_service.create(1, dict(DATA))
+
+    invalidated.assert_called_once_with()
+
+
 @pytest.mark.parametrize("role", ["angler", "admin"])
 def test_non_author_cannot_create(fake_db, role):
     fake_db.session.get.return_value = user(role)

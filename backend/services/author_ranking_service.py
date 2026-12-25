@@ -1,8 +1,19 @@
+
+from flask import current_app
 from sqlalchemy import func, select
 
 from backend.bootstrap.extensions import db
 from backend.infra.persistence.models import Location, User
 from backend.infra.persistence.models.rating import Rating
+from backend.infra.redis.cache import get_or_load, invalidate
+
+CACHE_NAMESPACE = "top_authors"
+POPULAR_LOCATIONS_NAMESPACE = "popular"
+
+
+def invalidate_rankings() -> None:
+    """Poništava top autore i popularne lokacije posle promene podataka."""
+    invalidate(CACHE_NAMESPACE, POPULAR_LOCATIONS_NAMESPACE)
 
 
 def _location_averages():
@@ -15,7 +26,6 @@ def _location_averages():
     )
 
 
-# STUB(Jovana): minimalna implementacija za PDF izveštaj; potpise i oblik rezultata zadržati.
 def get_top_authors(limit: int) -> list[dict]:
     """Najbolje ocenjeni autori, od najboljeg. Izjednačene razdvaja broj ocenjenih lokacija."""
     averages = _location_averages()
@@ -40,7 +50,6 @@ def get_top_authors(limit: int) -> list[dict]:
     ]
 
 
-# STUB(Jovana): treba profilu autora.
 def get_author_rating(author_id: int) -> float | None:
     """Ocena jednog autora, ili None ako nema nijednu ocenjenu lokaciju."""
     averages = _location_averages()
@@ -48,3 +57,13 @@ def get_author_rating(author_id: int) -> float | None:
         select(func.avg(averages.c.average)).where(averages.c.author_id == author_id)
     )
     return None if value is None else float(value)
+
+
+def get_top_authors_cached(limit: int) -> list[dict]:
+    """Ista lista, iz keša. Za prikaz na sajtu; izveštaj čita direktno iz baze."""
+    return get_or_load(
+        CACHE_NAMESPACE,
+        f"limit={limit}",
+        current_app.config["CACHE_TTL_SECONDS"],
+        lambda: get_top_authors(limit),
+    )

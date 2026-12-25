@@ -1,4 +1,4 @@
-"""Ocene i omiljene lokacije. Ne zna ništa o HTTP-u."""
+
 from sqlalchemy.exc import IntegrityError
 
 from backend.bootstrap.extensions import db
@@ -6,6 +6,7 @@ from backend.domain import NotFoundError, PermissionDeniedError
 from backend.infra.persistence.models import Location
 from backend.infra.persistence.models.favorite import Favorite
 from backend.infra.persistence.models.rating import Rating
+from backend.services.author_ranking_service import invalidate_rankings
 
 
 def _get_location(location_id: int) -> Location:
@@ -25,6 +26,7 @@ def set_rating(location_id: int, user_id: int, value: int) -> None:
     if rating is not None:
         rating.value = value
         db.session.commit()
+        invalidate_rankings()
         return
 
     db.session.add(Rating(user_id=user_id, location_id=location_id, value=value))
@@ -34,6 +36,7 @@ def set_rating(location_id: int, user_id: int, value: int) -> None:
         db.session.rollback()
         db.session.get(Rating, (user_id, location_id)).value = value
         db.session.commit()
+    invalidate_rankings()
 
 
 def remove_rating(location_id: int, user_id: int) -> None:
@@ -42,6 +45,7 @@ def remove_rating(location_id: int, user_id: int) -> None:
     if rating is not None:
         db.session.delete(rating)
         db.session.commit()
+        invalidate_rankings()
 
 
 def add_favorite(location_id: int, user_id: int) -> None:
@@ -52,6 +56,7 @@ def add_favorite(location_id: int, user_id: int) -> None:
     db.session.add(Favorite(user_id=user_id, location_id=location_id))
     try:
         db.session.commit()
+        invalidate_rankings()
     except IntegrityError:
         db.session.rollback()  # već dodato istovremenim zahtevom
 
@@ -62,3 +67,4 @@ def remove_favorite(location_id: int, user_id: int) -> None:
     if favorite is not None:
         db.session.delete(favorite)
         db.session.commit()
+        invalidate_rankings()
