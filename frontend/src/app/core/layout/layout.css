@@ -47,7 +47,9 @@ nav {
   flex-wrap: wrap;
   gap: var(--space-5);
 }
-nav a {
+nav a,
+.dropdown-toggle {
+  white-space: nowrap;
   padding: var(--space-2) 0;
   border-bottom: 2px solid transparent;
   color: var(--color-nav-text);
@@ -57,13 +59,46 @@ nav a {
   text-transform: uppercase;
   text-decoration: none;
 }
-nav a:hover {
+nav a:hover,
+.dropdown-toggle:hover {
   color: var(--color-nav-text);
   border-bottom-color: var(--vintage-amber);
 }
-nav a.active {
+nav a.active,
+.dropdown-toggle.active {
   border-bottom-color: var(--vintage-amber);
   font-weight: 600;
+}
+
+.dropdown {
+  position: relative;
+}
+.dropdown-toggle {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--color-nav-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.dropdown-menu {
+  display: none;
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  left: 0;
+  min-width: 12rem;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--color-nav-bg);
+  box-shadow: 0 6px 16px rgb(0 0 0 / 25%);
+}
+.dropdown-menu.open {
+  display: grid;
+  gap: var(--space-1);
 }
 
 .user {
@@ -180,8 +215,15 @@ button:focus-visible {
     flex-direction: column;
     gap: var(--space-1);
   }
-  nav a {
+  nav a,
+  .dropdown-toggle {
     padding: var(--space-2) 0;
+    text-align: left;
+  }
+  .dropdown-menu {
+    position: static;
+    padding: 0 var(--space-4);
+    box-shadow: none;
   }
   .user {
     justify-content: space-between;
