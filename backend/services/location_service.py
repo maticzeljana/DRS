@@ -64,6 +64,7 @@ def set_image(location_id: int, user_id: int, file) -> Location:
     location = _get_own(location_id, user_id)
     location.image_url = save_image(file, "locations")
     db.session.commit()
+    invalidate_rankings()
     return location
 
 

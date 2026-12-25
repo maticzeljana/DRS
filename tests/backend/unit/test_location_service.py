@@ -128,6 +128,18 @@ def test_image_saved_for_owner(fake_db, monkeypatch):
     assert loc.image_url == "https://x/y.png"
 
 
+def test_image_change_invalidates_rankings(fake_db, monkeypatch):
+    loc = existing(author_id=1)
+    invalidated = MagicMock()
+    fake_db.session.get.return_value = loc
+    monkeypatch.setattr(location_service, "save_image", MagicMock(return_value="https://x/y.png"))
+    monkeypatch.setattr(location_service, "invalidate_rankings", invalidated)
+
+    location_service.set_image(10, 1, "FILE")
+
+    invalidated.assert_called_once_with()
+
+
 def test_image_not_uploaded_for_other_user(fake_db, monkeypatch):
     fake_db.session.get.return_value = existing(author_id=1)
     save = MagicMock()
