@@ -1,14 +1,3 @@
-"""Keš u Redis-u: TTL, invalidacija i rad bez Redis-a.
-
-Ključevi su oblika cache:{prostor}:v{verzija}:{ključ}. Invalidacija samo poveća
-verziju prostora (INCR), pa se stari zapisi više ne čitaju i sami nestaju kada im
-istekne TTL. Tako ni zahtev koji je počeo pre izmene ne može da upiše zastareo
-podatak pod novu verziju.
-
-Upotreba:
-    data = get_or_load("popular", "limit=10", ttl, load_popular)
-    invalidate("popular", "top_authors")   # posle commit-a u bazu
-"""
 
 import json
 import logging
@@ -46,7 +35,7 @@ def get_or_load(namespace: str, key: str, ttl: int, loader: Callable[[], Any]) -
     except json.JSONDecodeError:
         log.warning("Neispravan zapis u kešu: %s", full_key)
 
-    # Greške iz loader-a (npr. baza) namerno se ne hvataju.
+    
     payload = json.dumps(loader())
 
     if full_key is not None:
@@ -55,7 +44,7 @@ def get_or_load(namespace: str, key: str, ttl: int, loader: Callable[[], Any]) -
         except RedisError:
             log.warning("Redis nije dostupan: podatak nije keširan", exc_info=True)
 
-    # Isti oblik i pri promašaju i pri pogotku (npr. tuple postaje list).
+   
     return json.loads(payload)
 
 
@@ -66,5 +55,5 @@ def invalidate(*namespaces: str) -> None:
         for namespace in namespaces:
             client.incr(_version_key(namespace))
     except RedisError:
-        # Izmena u bazi je već sačuvana, pa zahtev ne sme da padne. TTL ograničava zastarelost.
+       
         log.warning("Redis nije dostupan: keš nije poništen", exc_info=True)

@@ -8,7 +8,7 @@ from backend.infra.persistence.models.rating import Rating
 from backend.infra.redis.cache import get_or_load, invalidate
 
 CACHE_NAMESPACE = "top_authors"
-POPULAR_LOCATIONS_NAMESPACE = "popular"
+POPULAR_LOCATIONS_NAMESPACE = "popular_locations"
 
 
 def invalidate_rankings() -> None:

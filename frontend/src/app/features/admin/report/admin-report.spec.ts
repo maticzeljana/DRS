@@ -48,15 +48,21 @@ describe('AdminReport', () => {
   });
 
   it('shows the server message when generating fails', async () => {
-    click().flush(new Blob([JSON.stringify({ error: 'Izveštaj se već pravi.' })]), {
+    const blob = new Blob(['']);
+    spyOn(blob, 'text').and.returnValue(
+      Promise.resolve(JSON.stringify({ error: 'Izveštaj se već pravi.' })),
+    );
+
+    click().flush(blob, {
       status: 503,
       statusText: 'Service Unavailable',
     });
-    // Poruka se čita iz Blob-a asinhrono.
-    await new Promise(resolve => setTimeout(resolve, 50));
+    await fixture.whenStable();
     fixture.detectChanges();
 
-    expect(root.querySelector('[role="alert"]')!.textContent).toContain('Izveštaj se već pravi.');
+    const alert = root.querySelector('[role="alert"]');
+    expect(alert).not.toBeNull();
+    expect(alert?.textContent).toContain('Izveštaj se već pravi.');
     expect(link()).toBeNull();
   });
 });
