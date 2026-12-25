@@ -1,4 +1,5 @@
 from datetime import date
+import os
 
 import pytest
 from flask import Flask
@@ -26,6 +27,13 @@ from backend.worker import role_request_email_worker
 URL = "/api/role-requests"
 MY_URL = f"{URL}/me"
 
+POSTGRES_URL = os.getenv("DRS_TEST_POSTGRES_URL")
+
+pytestmark = pytest.mark.skipif(
+    not POSTGRES_URL,
+    reason="Requires an explicitly configured PostgreSQL test database.",
+)
+
 
 @pytest.fixture
 def app():
@@ -35,7 +43,7 @@ def app():
 
     app.config.update(
         TESTING=True,
-        SQLALCHEMY_DATABASE_URI="sqlite:///:memory:",
+        SQLALCHEMY_DATABASE_URI=POSTGRES_URL,
         JWT_SECRET_KEY="test-secret-test-secret-test-secret-12",
     )
 
@@ -46,6 +54,7 @@ def app():
     app.register_blueprint(api)
 
     with app.app_context():
+        db.drop_all()
         db.create_all()
 
         for user_id, role in [

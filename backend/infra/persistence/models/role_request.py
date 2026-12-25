@@ -15,7 +15,6 @@ class RoleRequest(db.Model):
             "user_id",
             unique=True,
             postgresql_where=db.text("status = 'pending'"),
-            sqlite_where=db.text("status = 'pending'"),
         ),
     )
 

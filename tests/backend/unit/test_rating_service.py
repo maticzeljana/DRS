@@ -47,6 +47,17 @@ def test_existing_rating_is_changed_not_duplicated(fake_db):
     fake_db.session.commit.assert_called_once()
 
 
+def test_rating_change_invalidates_rankings(fake_db, monkeypatch):
+    existing = SimpleNamespace(value=2)
+    invalidated = MagicMock()
+    monkeypatch.setattr(rating_service, "invalidate_rankings", invalidated)
+    fake_db.session.get.side_effect = lookup(location=location(1), rating=existing)
+
+    rating_service.set_rating(10, 2, 5)
+
+    invalidated.assert_called_once_with()
+
+
 def test_author_cannot_rate_own_location(fake_db):
     fake_db.session.get.side_effect = lookup(location=location(author_id=2))
     with pytest.raises(PermissionDeniedError):

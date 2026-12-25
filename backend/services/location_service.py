@@ -6,6 +6,7 @@ from backend.infra.media import save_image
 from backend.infra.persistence.models import Location, User
 from backend.infra.persistence.models.favorite import Favorite
 from backend.infra.persistence.models.rating import Rating
+from backend.services.author_ranking_service import invalidate_rankings
 
 MAX_DATABASE_ID = 2_147_483_647
 
@@ -39,6 +40,7 @@ def create(author_id: int, data: dict) -> Location:
     location = Location(author_id=author_id, **data)
     db.session.add(location)
     db.session.commit()
+    invalidate_rankings()
     return location
 
 
@@ -47,6 +49,7 @@ def update(location_id: int, user_id: int, data: dict) -> Location:
     for key, value in data.items():
         setattr(location, key, value)
     db.session.commit()
+    invalidate_rankings()
     return location
 
 
@@ -54,6 +57,7 @@ def delete(location_id: int, user_id: int) -> None:
     location = _get_own(location_id, user_id)
     db.session.delete(location)
     db.session.commit()
+    invalidate_rankings()
 
 
 def set_image(location_id: int, user_id: int, file) -> Location:
