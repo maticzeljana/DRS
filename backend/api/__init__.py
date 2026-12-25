@@ -3,6 +3,7 @@ from flask import Blueprint
 from backend.infra.media import ImageUploadError, ImageValidationError
 
 from .auth import auth_bp
+from .authors import authors_bp
 from .catches import catches_bp
 from .comments import comments_bp
 from .weather import weather_bp
@@ -31,6 +32,7 @@ api.register_blueprint(users_bp)
 api.register_blueprint(role_requests_bp)
 api.register_blueprint(admin_bp)
 api.register_blueprint(rankings_bp)
+api.register_blueprint(authors_bp)
 
 @api.errorhandler(ImageValidationError)
 def handle_image_validation(e):
