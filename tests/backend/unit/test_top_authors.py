@@ -75,4 +75,4 @@ def test_invalidate_rankings_clears_top_authors_and_popular(monkeypatch):
 
     author_ranking_service.invalidate_rankings()
 
-    assert invalidated == [("top_authors", "popular")]
+    assert invalidated == [("top_authors", "popular_locations")]
