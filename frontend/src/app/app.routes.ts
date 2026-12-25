@@ -36,6 +36,11 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'authors/:id',
+        loadComponent: () =>
+          import('./features/authors/author-profile/author-profile').then((m) => m.AuthorProfile),
+      },
+      {
         path: 'role-requests',
         loadComponent: () =>
           import(

@@ -1,0 +1,62 @@
+<section class="page">
+  <a class="back" routerLink="/locations">← Sve lokacije</a>
+
+  @if (error()) {
+    <p class="alert" role="alert">{{ error() }}</p>
+  } @else if (author(); as a) {
+    <header class="card author-head">
+      @if (a.image_url) {
+        <img class="photo" [src]="a.image_url" alt="" />
+      } @else {
+        <span class="photo" aria-hidden="true">{{ a.first_name.charAt(0) }}{{ a.last_name.charAt(0) }}</span>
+      }
+      <div>
+        <p class="eyebrow">Autor</p>
+        <h1>{{ a.first_name }} {{ a.last_name }}</h1>
+        <p class="muted">{{ a.country }} · na platformi od {{ a.joined_at | date: 'dd.MM.yyyy.' }}</p>
+      </div>
+    </header>
+
+    <div class="summary">
+      <article class="card">
+        <span>Lokacije</span>
+        <strong>{{ a.locations_count }}</strong>
+      </article>
+      <article class="card">
+        <span>Prosečna ocena</span>
+        @if (a.average_rating !== null) {
+          <strong>★ {{ a.average_rating | number: '1.1-2' }}</strong>
+        } @else {
+          <p>Još nema ocena.</p>
+        }
+      </article>
+      <article class="card">
+        <span>Najveći ulov</span>
+        @if (a.biggest_catch; as c) {
+          <strong>{{ c.weight_kg | number: '1.0-2' }} kg</strong>
+          <p>{{ c.species }}, {{ c.length_cm }} cm, {{ c.caught_on | date: 'dd.MM.yyyy.' }}</p>
+          <p>
+            <a [routerLink]="['/locations', c.location_id]">{{ c.location_name }}</a>
+            · ulovio/la: {{ c.angler_name }}
+          </p>
+          @if (c.image_url) {
+            <img class="catch" [src]="c.image_url" [alt]="c.species" />
+          }
+        } @else {
+          <p>Još nema ulova.</p>
+        }
+      </article>
+    </div>
+
+    <h2>Objavljene lokacije</h2>
+    <div class="grid">
+      @for (l of a.locations; track l.id) {
+        <app-location-card [location]="l" />
+      } @empty {
+        <p class="empty">Autor još nema nijednu lokaciju.</p>
+      }
+    </div>
+  } @else {
+    <p class="state" role="status">Učitavanje…</p>
+  }
+</section>
