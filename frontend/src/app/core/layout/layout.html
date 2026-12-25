@@ -15,15 +15,42 @@
 
     <div id="main-menu" class="menu" [class.open]="menuOpen()">
       <nav aria-label="Glavna navigacija">
-        @for (item of items(); track item.path) {
+        @for (item of mainItems(); track item.path) {
           <a
             [routerLink]="item.path"
             [class.active]="isActive(item)"
             [attr.aria-current]="isActive(item) ? 'page' : null"
-            (click)="menuOpen.set(false)"
+            (click)="closeMenus()"
           >
             {{ item.label }}
           </a>
+        }
+
+        @if (adminItems().length) {
+          <div class="dropdown" #adminMenu>
+            <button
+              type="button"
+              class="dropdown-toggle"
+              aria-controls="admin-menu"
+              [class.active]="adminActive()"
+              [attr.aria-expanded]="adminOpen()"
+              (click)="adminOpen.set(!adminOpen())"
+            >
+              Administracija ▾
+            </button>
+            <div id="admin-menu" class="dropdown-menu" [class.open]="adminOpen()">
+              @for (item of adminItems(); track item.path) {
+                <a
+                  [routerLink]="item.path"
+                  [class.active]="isActive(item)"
+                  [attr.aria-current]="isActive(item) ? 'page' : null"
+                  (click)="closeMenus()"
+                >
+                  {{ item.label }}
+                </a>
+              }
+            </div>
+          </div>
         }
       </nav>
 

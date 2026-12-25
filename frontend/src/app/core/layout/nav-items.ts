@@ -5,6 +5,8 @@ export interface NavItem {
   path: string;
   roles?: UserRole[];
   excludes?: string[];
+  /** Stavke sa ovom oznakom idu u padajući meni „Administracija“. */
+  admin?: boolean;
 }
 
 export const NAV_ITEMS: NavItem[] = [
@@ -20,15 +22,24 @@ export const NAV_ITEMS: NavItem[] = [
     label: 'Zahtevi',
     path: '/admin/role-requests',
     roles: ['admin'],
+    admin: true,
   },
   {
     label: 'Korisnici',
     path: '/admin/users',
     roles: ['admin'],
+    admin: true,
+  },
+  {
+    label: 'Statistika',
+    path: '/admin/statistics',
+    roles: ['admin'],
+    admin: true,
   },
   {
     label: 'Izveštaj',
     path: '/admin/report',
     roles: ['admin'],
+    admin: true,
   },
 ];

@@ -85,8 +85,28 @@ describe('Layout', () => {
       'Moji ulovi',
       'Zahtevi',
       'Korisnici',
+      'Statistika',
       'Izveštaj',
     ]);
+  });
+
+  it('admin stavke su u padajućem meniju koji se otvara i zatvara', () => {
+    create('admin');
+    const toggle = root.querySelector('.dropdown-toggle') as HTMLButtonElement;
+    const menu = root.querySelector('.dropdown-menu') as HTMLElement;
+
+    toggle.click();
+    fixture.detectChanges();
+    expect(menu.classList.contains('open')).toBeTrue();
+
+    document.body.click();
+    fixture.detectChanges();
+    expect(menu.classList.contains('open')).toBeFalse();
+  });
+
+  it('ribolovac nema administratorski meni', () => {
+    create('angler');
+    expect(root.querySelector('.dropdown')).toBeNull();
   });
 
   it('autor vidi i „Dodaj lokaciju“', () => {
