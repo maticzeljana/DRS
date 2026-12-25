@@ -478,9 +478,13 @@ def test_admin_routes_are_protected(
 
 
 @pytest.mark.parametrize("action", ["approve", "reject"])
-def test_nonexistent_request_returns_404(client, app, action):
+@pytest.mark.parametrize(
+    "request_id",
+    [0, 999, 2_147_483_647, 2_147_483_648, 10**30],
+)
+def test_nonexistent_request_returns_404(client, app, action, request_id):
     response = client.post(
-        f"{ADMIN_URL}/999/{action}",
+        f"{ADMIN_URL}/{request_id}/{action}",
         headers=headers(app, 3),
         json={"reject_reason": "Test reason"},
     )

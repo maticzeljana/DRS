@@ -25,6 +25,9 @@ from backend.infra.persistence.models.role_request_email import (
     RoleRequestEmail,
 )
 from backend.infra.websocket import emit_to_admins
+from backend.services.ids import is_db_id
+from backend.bootstrap.extensions import db
+
 
 logger = logging.getLogger(__name__)
 
@@ -164,6 +167,8 @@ def _lock_request_for_decision(
     request_id: int,
 ) -> tuple[RoleRequest, User]:
     """Lock the user and role request for an admin decision."""
+    if not is_db_id(request_id):
+        raise NotFoundError("Zahtev nije pronađen.")
 
     user_id = db.session.execute(
         select(RoleRequest.user_id).where(
