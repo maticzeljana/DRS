@@ -5,6 +5,7 @@ from backend.infra.media import ImageUploadError, ImageValidationError
 from .auth import auth_bp
 from .catches import catches_bp
 from .comments import comments_bp
+from .weather import weather_bp
 from .errors import register_error_handlers
 from .locations import favorites_bp, locations_bp
 from .users import users_bp
@@ -24,6 +25,7 @@ api.register_blueprint(locations_bp)
 api.register_blueprint(favorites_bp)
 api.register_blueprint(auth_bp)
 api.register_blueprint(comments_bp)
+api.register_blueprint(weather_bp)
 api.register_blueprint(users_bp)
 api.register_blueprint(role_requests_bp)
 api.register_blueprint(admin_bp)
