@@ -1,0 +1,28 @@
+<section class="page narrow">
+  <a class="back" routerLink="/locations">← Nazad na lokacije</a>
+
+  <header class="page-head">
+    <div>
+      <p class="eyebrow">Administracija</p>
+      <h1>Statistika</h1>
+    </div>
+    <button type="button" class="btn secondary" [disabled]="loading()" (click)="load()">Osveži</button>
+  </header>
+
+  @if (error()) {
+    <p class="alert" role="alert">{{ error() }}</p>
+  }
+  @if (loading()) {
+    <p class="state" role="status">Učitavanje...</p>
+  }
+  @if (!loading() && stats()) {
+    <div class="stats">
+      @for (item of items(); track item.label) {
+        <article class="card stat">
+          <span>{{ item.label }}</span>
+          <strong>{{ item.value }}</strong>
+        </article>
+      }
+    </div>
+  }
+</section>

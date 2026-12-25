@@ -10,7 +10,7 @@ import { ADMIN_ROUTES } from './admin.routes';
 @Component({ template: 'Page' })
 class Page {}
 
-for (const path of ['users', 'role-requests']) {
+for (const path of ['users', 'role-requests', 'statistics']) {
   describe('Admin guard /admin/' + path, () => {
     const url = '/admin/' + path;
 

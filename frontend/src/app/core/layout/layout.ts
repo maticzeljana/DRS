@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
@@ -12,6 +12,10 @@ import { NAV_ITEMS, NavItem } from './nav-items';
   imports: [RouterLink, RouterOutlet],
   templateUrl: './layout.html',
   styleUrl: './layout.css',
+  host: {
+    '(document:click)': 'closeAdminOutside($event)',
+    '(document:keydown.escape)': 'adminOpen.set(false)',
+  },
 })
 export class Layout {
   private readonly auth = inject(AuthService);
@@ -31,6 +35,21 @@ export class Layout {
   protected readonly items = computed(() =>
     NAV_ITEMS.filter((item) => !item.roles || this.auth.hasRole(...item.roles)),
   );
+
+  protected readonly mainItems = computed(() => this.items().filter((item) => !item.admin));
+  protected readonly adminItems = computed(() => this.items().filter((item) => item.admin));
+  protected readonly adminActive = computed(() => this.adminItems().some((item) => this.isActive(item)));
+  protected readonly adminOpen = signal(false);
+  private readonly adminMenu = viewChild<ElementRef<HTMLElement>>('adminMenu');
+
+  protected closeMenus(): void {
+    this.menuOpen.set(false);
+    this.adminOpen.set(false);
+  }
+
+  protected closeAdminOutside(event: Event): void {
+    if (!this.adminMenu()?.nativeElement.contains(event.target as Node)) this.adminOpen.set(false);
+  }
 
   protected readonly fullName = computed(() => {
     const u = this.user();
