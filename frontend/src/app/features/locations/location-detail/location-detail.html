@@ -13,7 +13,9 @@
           <div>
             <p class="eyebrow">{{ l.water_type }}</p>
             <h1>{{ l.name }}</h1>
-            <p class="muted author">Autor: {{ l.author_name }}</p>
+            <p class="muted author">
+              Autor: <a [routerLink]="['/authors', l.author_id]">{{ l.author_name }}</a>
+            </p>
           </div>
           @if (isAuthor) {
             <div class="actions">
