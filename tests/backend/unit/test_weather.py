@@ -349,3 +349,15 @@ def test_route_unknown_or_huge_location_is_404(client, auth_header):
 
 def test_route_requires_login(client):
     assert client.get("/api/locations/1/weather").status_code == 401
+
+
+def test_empty_env_values_use_defaults(monkeypatch):
+    """Prazne promenljive iz compose.yaml (npr. WEATHER_API_URL=) daju podrazumevane vrednosti."""
+    from backend.infra.weather.config import DEFAULT_API_URL, weather_settings
+
+    for name in ("WEATHER_API_URL", "WEATHER_TIMEOUT_SECONDS", "WEATHER_FORECAST_DAYS"):
+        monkeypatch.setenv(name, "")
+    settings = weather_settings()
+    assert settings.api_url == DEFAULT_API_URL
+    assert settings.timeout == 5.0
+    assert settings.forecast_days == 5

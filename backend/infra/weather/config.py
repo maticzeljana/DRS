@@ -6,6 +6,9 @@ import os
 from dataclasses import dataclass
 
 
+DEFAULT_API_URL = "https://api.open-meteo.com/v1/forecast"
+
+
 def _int(name: str, default: int, low: int, high: int) -> int:
     try:
         value = int(os.getenv(name, default))
@@ -36,7 +39,8 @@ class WeatherSettings:
 
 def weather_settings() -> WeatherSettings:
     return WeatherSettings(
-        api_url=os.getenv("WEATHER_API_URL", "https://api.open-meteo.com/v1/forecast"),
+        # "or": i prazna vrednost (WEATHER_API_URL= u compose.yaml) daje podrazumevanu adresu.
+        api_url=(os.getenv("WEATHER_API_URL") or "").strip() or DEFAULT_API_URL,
         timeout=_float("WEATHER_TIMEOUT_SECONDS", 5.0, 0.5, 30.0),
         forecast_days=_int("WEATHER_FORECAST_DAYS", 5, 3, 5),
         fresh_ttl=_int("WEATHER_CACHE_TTL_SECONDS", 900, 30, 86_400),
