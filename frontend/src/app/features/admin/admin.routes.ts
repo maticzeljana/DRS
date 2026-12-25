@@ -32,6 +32,11 @@ export const ADMIN_ROUTES: Routes = [
         .then(m => m.AdminRoleRequests),
   },
   {
+    path: 'statistics',
+    canActivate: [adminGuard],
+    loadComponent: () => import('./statistics/admin-statistics').then(m => m.AdminStatistics),
+  },
+  {
     path: 'report',
     canActivate: [adminGuard],
     loadComponent: () => import('./report/admin-report').then(m => m.AdminReport),
