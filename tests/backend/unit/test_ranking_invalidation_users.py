@@ -1,4 +1,4 @@
-"""Brisanje korisnika i izmena profila moraju da ponište keš top lista."""
+
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
