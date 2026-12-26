@@ -1,2 +1,72 @@
 include:
   - compose.data.yaml
+
+services:
+  engine:
+    image: drs-engine:local
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: "postgresql+psycopg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-fishing}"
+      REDIS_URL: "redis://redis:6379/0"
+      ALLOWED_ORIGINS: "http://localhost"
+      FLASK_DEBUG: "false"
+      PORT: "5000"
+    ports:
+      - "5000:5000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://localhost:5000/api/health', timeout=5)"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+  worker:
+    image: drs-engine:local
+    command: ["python", "-m", "backend.worker.role_request_email_worker"]
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: "postgresql+psycopg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-fishing}"
+      REDIS_URL: "redis://redis:6379/0"
+      FLASK_DEBUG: "false"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      engine:
+        condition: service_healthy
+    restart: unless-stopped
+  client:
+    image: drs-client:local
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    environment:
+      API_URL: "${API_URL:-http://localhost:5000/api}"
+      SOCKET_URL: "${SOCKET_URL:-http://localhost:5000}"
+    ports:
+      - "80:80"
+    depends_on:
+      engine:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
