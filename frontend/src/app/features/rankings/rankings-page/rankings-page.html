@@ -18,17 +18,21 @@
     } @else {
       <div class="grid">
         @for (l of locations(); track l.id) {
-          <a class="card location-card" [routerLink]="['/locations', l.id]">
+          <article class="card location-card">
             <div class="media">
-              @if (l.image_url; as src) {
-                <img [src]="src" [alt]="l.name" loading="lazy" />
-              } @else {
-                <span class="no-image">Bez slike</span>
-              }
+              <a [routerLink]="['/locations', l.id]" [attr.aria-label]="'Otvori lokaciju ' + l.name">
+                @if (l.image_url; as src) {
+                  <img [src]="src" [alt]="l.name" loading="lazy" />
+                } @else {
+                  <span class="no-image">Bez slike</span>
+                }
+              </a>
             </div>
             <div class="content">
               <p class="eyebrow">{{ l.water_type }}</p>
-              <h3>{{ l.name }}</h3>
+              <h3>
+                <a [routerLink]="['/locations', l.id]">{{ l.name }}</a>
+              </h3>
               <div class="foot">
                 <span class="badge">#{{ $index + 1 }}</span>
                 <span class="stats">
@@ -45,7 +49,7 @@
                 <a [routerLink]="['/authors', l.author_id]">{{ l.author_name }}</a>
               </p>
             </div>
-          </a>
+          </article>
         } @empty {
           <p class="empty">Još nema ocenjenih ni omiljenih lokacija.</p>
         }

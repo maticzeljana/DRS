@@ -33,6 +33,11 @@
   height: 100%;
   object-fit: cover;
 }
+.media > a {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
 .no-image {
   display: grid;
   place-items: center;
