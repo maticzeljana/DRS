@@ -1,9 +1,4 @@
-"""Seed podaci za testiranje. Komanda: flask --app backend.run seed
 
-Svako dodaje seeds/<ime>.py sa `ORDER` (int) i funkcijom `seed()`.
-Izvršavaju se po rastućem ORDER-u. Seed korisnika ima ORDER = 0, pa se
-ostali seed-ovi oslanjaju na to da korisnici već postoje (traže ih po imejlu).
-"""
 import importlib
 import pkgutil
 
@@ -29,3 +24,11 @@ def register_seed_command(app) -> None:
     def seed_command():
         run_all_seeds()
         click.echo("Gotovo.")
+
+    @app.cli.command("demo-data")
+    def demo_data_command():
+        """Seed-ovi i dodatni podaci za odbranu."""
+        from backend.infra.persistence.demo_data import load_demo_data
+
+        load_demo_data()
+        click.echo("Demo podaci su spremni.")

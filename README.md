@@ -150,6 +150,18 @@ After migrations, load development seed data:
 flask --app backend.run seed
 ```
 
+For a richer demonstration dataset used for rankings, profiles, catches and reports:
+
+```bash
+flask --app backend.run demo-data
+```
+
+With the backend and frontend running, verify the whole system:
+
+```bash
+python -m scripts.smoke_system
+```
+
 ### 5. Cloudinary configuration
 
 Copy `.env.example` to `.env` and set `CLOUDINARY_URL` to the value from the
