@@ -40,7 +40,10 @@
                   · ♥ {{ l.favorites_count }}
                 </span>
               </div>
-              <p class="author">Autor: {{ l.author_name }}</p>
+              <p class="author">
+                Autor:
+                <a [routerLink]="['/authors', l.author_id]">{{ l.author_name }}</a>
+              </p>
             </div>
           </a>
         } @empty {

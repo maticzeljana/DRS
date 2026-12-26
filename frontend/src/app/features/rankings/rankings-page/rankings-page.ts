@@ -10,7 +10,6 @@ import { RankingService } from '../ranking.service';
   selector: 'app-rankings-page',
   imports: [RouterLink],
   templateUrl: './rankings-page.html',
-  
   styleUrls: ['../../locations/location-card/location-card.css', './rankings-page.css'],
 })
 export class RankingsPage {
