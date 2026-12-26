@@ -4,6 +4,7 @@ from backend.bootstrap.extensions import db
 from backend.domain import ConflictError, NotFoundError
 from backend.infra.persistence.models import User
 from backend.infra.websocket.service import disconnect_user
+from backend.services.author_ranking_service import invalidate_rankings
 
 
 def list_users():
@@ -29,4 +30,6 @@ def delete_user(admin_id: int, user_id: int) -> None:
         db.session.rollback()
         raise
 
+    # Sa korisnikom se brišu i njegove lokacije, ocene i omiljene.
+    invalidate_rankings()
     disconnect_user(user_id)

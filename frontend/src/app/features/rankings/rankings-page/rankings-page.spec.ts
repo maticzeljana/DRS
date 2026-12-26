@@ -41,7 +41,9 @@ describe('RankingsPage', () => {
 
     expect(root.textContent).toContain('Tisa');
     expect(root.textContent).toContain('★ 4.5 (2)');
-    expect(root.querySelector('.author-row')!.textContent).toContain('Ana Anić');
+    const row = root.querySelector('.author-row')!;
+    expect(row.textContent).toContain('★ 4.50');
+    expect(row.querySelector('a')!.getAttribute('href')).toBe('/authors/2');
   });
 
   it('keeps one list when the other fails', () => {

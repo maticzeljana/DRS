@@ -10,6 +10,7 @@ from backend.infra.persistence.models import User
 from backend.infra.redis import RedisError, login_attempts, token_blocklist
 from backend.infra.security.passwords import hash_password, verify_password
 from backend.infra.security.tokens import issue_access_token
+from backend.services.author_ranking_service import invalidate_rankings
 
 log = logging.getLogger(__name__)
 
@@ -35,6 +36,8 @@ def update_profile(user: User, data: dict) -> User:
     except IntegrityError:
         db.session.rollback()
         raise ConflictError(EMAIL_TAKEN)
+    # Ime autora se prikazuje u top listama.
+    invalidate_rankings()
     return user
 
 

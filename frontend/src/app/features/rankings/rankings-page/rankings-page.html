@@ -64,9 +64,9 @@
         @for (a of authors(); track a.author_id) {
           <li class="card author-row">
             <span class="badge">#{{ $index + 1 }}</span>
-            <strong>{{ a.first_name }} {{ a.last_name }}</strong>
+            <a [routerLink]="['/authors', a.author_id]"><strong>{{ a.first_name }} {{ a.last_name }}</strong></a>
             <span class="stats">
-              ★ {{ a.average_rating.toFixed(1) }} · ocenjenih lokacija: {{ a.rated_locations }}
+              ★ {{ a.average_rating.toFixed(2) }} · ocenjenih lokacija: {{ a.rated_locations }}
             </span>
           </li>
         } @empty {
