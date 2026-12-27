@@ -10,12 +10,16 @@ from redis import Redis
 from redis.exceptions import RedisError
 
 from backend.infra.notifications.email_jobs import save_job_status
+from backend.infra.email.brevo_email import send_brevo_email
 
 
 
 logger = logging.getLogger(__name__)
 class SMTPConfigurationError(ValueError):
     """SMTP konfiguracija nije ispravna."""
+
+class EmailProviderConfigurationError(ValueError):
+    """Izabrani provajder za slanje imejla nije podržan."""
 
 
 def _read_bool(name: str, default: str) -> bool:
@@ -31,6 +35,28 @@ def _read_bool(name: str, default: str) -> bool:
     return value == "true"
 
 def send_email_worker(
+    to: str,
+    subject: str,
+    body: str,
+) -> None:
+    """Šalje imejl preko konfigurisanog provajdera."""
+
+    provider = os.getenv("EMAIL_PROVIDER", "smtp").strip().lower()
+
+    if provider == "smtp":
+        _send_smtp_email(to, subject, body)
+        return
+
+    if provider == "brevo":
+        send_brevo_email(to, subject, body)
+        return
+
+    raise EmailProviderConfigurationError(
+        "EMAIL_PROVIDER mora biti 'smtp' ili 'brevo'."
+    )
+
+
+def _send_smtp_email(
     to: str,
     subject: str,
     body: str,

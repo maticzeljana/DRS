@@ -90,7 +90,7 @@ def process_next_email() -> bool:
         raise
 
 
-def main() -> None:
+def main(stop_event=None) -> None:
     """Run the persistent email worker."""
 
     logging.basicConfig(
@@ -103,22 +103,28 @@ def main() -> None:
     logger.info("Role request email worker started.")
 
     try:
-        while True:
+        while stop_event is None or not stop_event.is_set():
             try:
                 with app.app_context():
                     processed = process_next_email()
 
-                if not processed:
-                    time.sleep(POLL_INTERVAL_SECONDS)
+                if processed:
+                    continue
 
             except Exception:
                 logger.exception(
                     "Email worker encountered an error."
                 )
 
+            if stop_event is None:
                 time.sleep(POLL_INTERVAL_SECONDS)
+            else:
+                stop_event.wait(POLL_INTERVAL_SECONDS)
 
     except KeyboardInterrupt:
+        pass
+
+    finally:
         logger.info("Role request email worker stopped.")
 
 

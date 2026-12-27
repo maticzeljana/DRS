@@ -128,7 +128,8 @@ The Engine automatically applies database migrations before starting
 Gunicorn with one worker and multiple threads.
 
 The email worker uses the same Docker image as the Engine and runs
-as a separate container. SMTP configuration is required for email delivery.
+as a separate container. Configure either SMTP or the Brevo HTTP API
+for email delivery.
 
 Check service status:
 
@@ -272,7 +273,8 @@ The application is available at http://localhost:4200.
 Role request approval and rejection notifications use a
 transactional outbox stored in PostgreSQL.
 
-Configure the SMTP settings in `.env` before starting the worker:
+When using the default SMTP provider, configure the following settings
+in `.env` before starting the worker:
 
 - `SMTP_HOST`
 - `SMTP_PORT`
@@ -311,6 +313,73 @@ a message and before the database transaction commits.
 3. Set SMTP_USERNAME and SMTP_FROM to your Gmail address.
 4. Set SMTP_PASSWORD to the generated 16-character App Password.
 5. Restart the backend and email worker.
+
+### Email delivery providers
+
+The application supports two email delivery providers:
+
+| Provider | Configuration | Recommended environment |
+|----------|---------------|-------------------------|
+| SMTP | EMAIL_PROVIDER=smtp | Local development |
+| Brevo HTTP API | EMAIL_PROVIDER=brevo | Render deployment |
+
+SMTP is the default provider when EMAIL_PROVIDER is not specified.
+
+Both providers use the existing email notification processing
+infrastructure, including persistent delivery attempts and retry handling
+for role request notifications.
+
+#### Brevo HTTP API configuration
+
+Create a Brevo account, verify the sender email address and generate
+an API key with transactional email permissions.
+
+Configure the following environment variables:
+
+```dotenv
+EMAIL_PROVIDER=brevo
+BREVO_API_KEY=your_brevo_api_key
+BREVO_SENDER_EMAIL=your_verified_sender@example.com
+BREVO_SENDER_NAME=DRS Fishing
+```
+
+Never commit real API keys or credentials to the repository.
+
+#### Email worker configuration
+
+The RUN_EMAIL_WORKER environment variable controls whether the email
+worker starts alongside Gunicorn inside the same service.
+
+| Value | Behaviour |
+|-------|-----------|
+| false | Run the email worker separately |
+| true | Start the email worker alongside Gunicorn |
+
+Docker Compose uses a separate worker container and explicitly disables
+the embedded worker in the Engine container.
+
+#### Render deployment
+
+Configure the following environment variables on Render:
+
+```dotenv
+EMAIL_PROVIDER=brevo
+BREVO_API_KEY=your_brevo_api_key
+BREVO_SENDER_EMAIL=your_verified_sender@example.com
+BREVO_SENDER_NAME=DRS Fishing
+RUN_EMAIL_WORKER=true
+```
+
+Use the existing backend/start.sh startup script.
+
+The startup script applies database migrations before launching
+Gunicorn and the email worker.
+
+The process supervisor starts the email worker using Python
+multiprocessing, monitors both processes and handles graceful shutdown.
+If either process exits unexpectedly, the supervisor exits with a
+non-zero status to allow the hosting platform to restart the service.
+
 
 ### 8. Stopping
 
