@@ -104,10 +104,90 @@ Copy-Item .env.example .env
 
 The `.env` file is not committed. Adjust values only if needed.
 
+### Running the full application with Docker Compose
+
+Docker Desktop is required. Configure the root `.env` file as described above.
+
+From the project root, build and start all services:
+
+```bash
+docker compose up --build -d
+```
+
+The following services are started automatically:
+
+| Service | Description | Address |
+|---------|-------------|---------|
+| client | Angular application served by nginx | http://localhost |
+| engine | Flask API and Socket.IO served by Gunicorn | http://localhost:5000 |
+| worker | Background email notification worker | Internal |
+| db | PostgreSQL 16 | localhost:5432 |
+| redis | Redis 7 | localhost:6379 |
+
+The Engine automatically applies database migrations before starting
+Gunicorn with one worker and multiple threads.
+
+The email worker uses the same Docker image as the Engine and runs
+as a separate container. SMTP configuration is required for email delivery.
+
+Check service status:
+
+```bash
+docker compose ps
+```
+
+View application logs:
+
+```bash
+docker compose logs -f engine
+docker compose logs -f worker
+docker compose logs -f client
+```
+
+Verify backend availability:
+
+```text
+http://localhost:5000/api/health
+```
+
+To populate a new database with development seed data:
+
+```bash
+docker compose exec engine python -m flask --app backend.bootstrap:create_app seed
+```
+
+Stop all services:
+
+```bash
+docker compose down
+```
+
+Database data is preserved in a named Docker volume.
+Running `docker compose down -v` also removes the database volume.
+
+#### Frontend runtime configuration
+
+The frontend supports the following optional environment variables:
+
+| Variable | Default value |
+|----------|---------------|
+| API_URL | http://localhost:5000/api |
+| SOCKET_URL | http://localhost:5000 |
+
+These values can be configured without rebuilding the frontend image.
+When accessing the application from another computer, configure the
+backend addresses and allowed origins accordingly.
+
+### Running locally without application containers
+
+The following steps describe how to run the backend, frontend and
+email worker manually while using Docker for PostgreSQL and Redis.
+
+
 ### 2. Database and Redis
 
 ```
-docker compose up -d
+docker compose up -d db redis
 docker compose ps
 ```
 
