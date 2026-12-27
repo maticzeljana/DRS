@@ -1,0 +1,42 @@
+.follow-section {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-top: var(--border-width) solid var(--color-border);
+}
+
+.follow-content {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.follow-content > div {
+  flex: 1 1 16rem;
+}
+
+.follow-content h3 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.follow-content p {
+  margin: var(--space-1) 0 0;
+}
+
+.follow-section button {
+  white-space: nowrap;
+}
+
+.follow-section button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+@media (max-width: 480px) {
+  .follow-section button {
+    width: 100%;
+  }
+}
