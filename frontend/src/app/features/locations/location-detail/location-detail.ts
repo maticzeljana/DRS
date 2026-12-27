@@ -9,6 +9,7 @@ import { LocationService } from '../location.service';
 import { LocationRating } from '../location-rating/location-rating';
 import { apiErrorMessage } from '../location-utils';
 import { FollowButton } from '../follow-button/follow-button';
+import { WeatherPanel } from '../weather-panel/weather-panel';
 
 /**
  * Stranica jedne lokacije (/locations/:id).
@@ -16,7 +17,7 @@ import { FollowButton } from '../follow-button/follow-button';
  */
 @Component({
   selector: 'app-location-detail',
-  imports: [RouterLink, CatchList, CommentSection, LocationRating, FollowButton],
+  imports: [RouterLink, CatchList, CommentSection, LocationRating, FollowButton, WeatherPanel],
   templateUrl: './location-detail.html',
   styleUrl: './location-detail.css',
 })

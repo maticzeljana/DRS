@@ -58,7 +58,7 @@
         <app-location-rating [location]="l" (updated)="location.set($event)" />
 
         <app-follow-button [locationId]="l.id" />
-        <!-- MESTO: <app-weather-panel> sa prognozom (Antonija) -->
+        <app-weather-panel [locationId]="l.id" />
       </div>
     </article>
 
