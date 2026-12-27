@@ -1,0 +1,33 @@
+<section
+  class="notifications"
+  aria-label="Obaveštenja"
+  aria-live="polite"
+  aria-relevant="additions"
+>
+  @for (notification of notifications(); track notification.catch_id) {
+    <article class="notification">
+      <div class="notification-content">
+        <h3>Novi ulov</h3>
+
+        <p>{{ notification.message }}</p>
+
+        <a
+          class="notification-link"
+          [routerLink]="['/locations', notification.location_id]"
+          (click)="dismiss(notification.catch_id)"
+        >
+          Pogledaj lokaciju →
+        </a>
+      </div>
+
+      <button
+        type="button"
+        class="notification-close"
+        aria-label="Zatvori obaveštenje"
+        (click)="dismiss(notification.catch_id)"
+      >
+        <span aria-hidden="true">×</span>
+      </button>
+    </article>
+  }
+</section>

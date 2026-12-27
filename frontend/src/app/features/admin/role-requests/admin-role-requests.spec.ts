@@ -13,8 +13,9 @@ import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../core/auth.service';
 import { authInterceptor } from '../../../core/auth.interceptor';
 import { AdminRoleRequest } from '../admin-role-request.model';
-import { ADMIN_SOCKET, AdminRoleRequests } from './admin-role-requests';
-const URL = `${environment.apiUrl}/admin/role-requests`;
+import { AdminRoleRequests } from './admin-role-requests';
+import { RealtimeService } from '../../../core/realtime.service';
+import { Subject } from 'rxjs';const URL = `${environment.apiUrl}/admin/role-requests`;
 
 const pending: AdminRoleRequest = {
   id: 1,
@@ -31,29 +32,31 @@ describe('AdminRoleRequests', () => {
   let fixture: ComponentFixture<AdminRoleRequests>;
   let http: HttpTestingController;
   let root: HTMLElement;
-  let socket: jasmine.SpyObj<any>;
+    let newRoleRequest$: Subject<void>;
+  let connected$: Subject<void>;
 
   function receive(event: string): void {
-    const listener = socket.on.calls.allArgs().find(
-      ([name]: any[]) => name === event,
-    );
-
-    listener[1]();
+    if (event === 'role_request:new') {
+      newRoleRequest$.next();
+    } else if (event === 'connect') {
+      connected$.next();
+    }
   }
 
   beforeEach(async () => {
-      socket = jasmine.createSpyObj('socket', [
-      'on',
-      'off',
-      'connect',
-      'disconnect',
-    ]);
+     newRoleRequest$ = new Subject<void>();
+    connected$ = new Subject<void>();
     await TestBed.configureTestingModule({
       imports: [AdminRoleRequests],
       providers: [
         provideRouter([]),
-        { provide: ADMIN_SOCKET, useValue: () => socket },
-        provideHttpClient(
+        {
+            provide: RealtimeService,
+            useValue: {
+            newRoleRequest$: newRoleRequest$.asObservable(),
+            connected$: connected$.asObservable(),
+          },
+        },        provideHttpClient(
           withInterceptors([authInterceptor]),
         ),
         provideHttpClientTesting(),
@@ -303,14 +306,13 @@ describe('AdminRoleRequests', () => {
       expect(root.querySelector('textarea')?.value).toBe('Draft');
     }
 
+    expect(newRoleRequest$.observed).toBeTrue();
+    expect(connected$.observed).toBeTrue();
+
     fixture.destroy();
 
-    expect(socket.disconnect).toHaveBeenCalledTimes(1);
-
-    expect(socket.off).toHaveBeenCalledWith(
-      'role_request:new',
-      jasmine.any(Function),
-    );
+    expect(newRoleRequest$.observed).toBeFalse();
+    expect(connected$.observed).toBeFalse();
   });
 
   it('catches up after a notification during initial loading', () => {
