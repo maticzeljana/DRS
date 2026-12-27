@@ -1,9 +1,16 @@
+"""Brza provera celog pokrenutog sistema (čita podatke, plus prijava i odjava).
 
+    python -m scripts.smoke_system
+    python -m scripts.smoke_system --api http://192.168.0.10:5000 --client http://192.168.0.11
+
+Pre toga:  flask --app backend.run demo-data
+"""
 import argparse
 import os
 import sys
 
 import requests
+import socketio
 
 TIMEOUT = 15
 failures = 0
@@ -75,9 +82,24 @@ def main() -> int:
     call("POST", "/auth/logout", angler)
     check("odjavljen token ne važi", call("GET", "/users/me", angler).status_code == 401)
 
-    socket = requests.get(args.api.rstrip("/") + "/socket.io/?EIO=4&transport=polling",
-                          headers={"Origin": client}, timeout=TIMEOUT)
-    check("WebSocket server prihvata Client", socket.status_code == 200, str(socket.status_code))
+    socket_client = socketio.Client(
+        reconnection=False,
+        request_timeout=TIMEOUT,
+        websocket_extra_options={"origin": client},
+    )
+    try:
+        socket_client.connect(
+            args.api.rstrip("/"),
+            auth={"token": admin},
+            transports=["websocket"],
+            wait_timeout=TIMEOUT,
+        )
+        check("WebSocket povezivanje", socket_client.connected)
+    except socketio.exceptions.ConnectionError as error:
+        check("WebSocket povezivanje", False, str(error))
+    finally:
+        if socket_client.connected:
+            socket_client.disconnect()
     try:
         page = requests.get(client, timeout=TIMEOUT)
         check("Client se otvara", page.status_code == 200 and "<app-root" in page.text)

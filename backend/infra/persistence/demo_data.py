@@ -126,7 +126,7 @@ def load_demo_data() -> None:
             db.session.add(Catch(**key, weight_kg=weight, length_cm=length,
                                  caught_on=date.today() - timedelta(days=days_ago)))
 
-    
+
     for who, name, title, body in COMMENTS:
         key = dict(user_id=users[who].id, location_id=locations[name].id, title=title)
         if db.session.scalar(select(Comment.id).filter_by(**key)) is None:
