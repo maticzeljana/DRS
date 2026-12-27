@@ -2,7 +2,7 @@ from flask import Blueprint, request
 from flask_jwt_extended import get_jwt_identity, jwt_required
 
 from backend.api.utils import load_json
-from backend.services import location_service, rating_service
+from backend.services import follow_service, location_service, rating_service
 
 from .schemas import location_in, location_out, locations_out, rating_in
 
@@ -101,3 +101,41 @@ def remove_favorite(location_id: int):
 @jwt_required()
 def list_favorites():
     return locations_out.dump(location_service.list_favorites(_current_user_id()))
+
+@locations_bp.put("/<int:location_id>/follow")
+@jwt_required()
+def follow_location(location_id: int):
+    """Omogućava prijavljenom korisniku da prati lokaciju."""
+
+    follow_service.follow_location(
+        location_id,
+        _current_user_id(),
+    )
+
+    return {"following": True}, 200
+
+
+@locations_bp.delete("/<int:location_id>/follow")
+@jwt_required()
+def unfollow_location(location_id: int):
+    """Prekida praćenje lokacije."""
+
+    follow_service.unfollow_location(
+        location_id,
+        _current_user_id(),
+    )
+
+    return {"following": False}, 200
+
+
+@locations_bp.get("/<int:location_id>/follow")
+@jwt_required()
+def get_follow_status(location_id: int):
+    """Vraća trenutno stanje praćenja lokacije."""
+
+    following = follow_service.is_following(
+        location_id,
+        _current_user_id(),
+    )
+
+    return {"following": following}, 200

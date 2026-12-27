@@ -6,6 +6,10 @@ import pytest
 from backend.infra.notifications import email
 from backend.worker import email_worker
 
+@pytest.fixture(autouse=True)
+def force_smtp_provider(monkeypatch):
+    """Ensure SMTP tests always use the SMTP provider."""
+    monkeypatch.setenv("EMAIL_PROVIDER", "smtp")
 
 def test_send_email_returns_job_id(
     app, fake_redis, monkeypatch

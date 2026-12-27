@@ -5,6 +5,7 @@ from backend.bootstrap.extensions import db
 from backend.infra.persistence.models.catch import Catch
 from backend.services.ids import is_db_id
 
+from backend.services.follower_notification_service import notify_followers
 
 class CatchNotFound(Exception):
     pass
@@ -60,14 +61,33 @@ def list_for_user(user_id: int) -> list[Catch]:
     )
 
 
-def create(user_id: int, location_id: int, data: dict, image_url: str | None = None) -> Catch:
-    # Lokaciju proveravamo eksplicitno, pre upisa. Ostale greške baze (npr. FK ka
-    # users) ne prevodimo u 404, nego ih puštamo da se vide kao prave greške.
+def create(
+    user_id: int,
+    location_id: int,
+    data: dict,
+    image_url: str | None = None,
+) -> Catch:
+    # Lokaciju proveravamo eksplicitno pre upisa.
     if not _location_exists(location_id):
         raise LocationNotFound()
-    catch = Catch(user_id=user_id, location_id=location_id, image_url=image_url, **data)
+
+    catch = Catch(
+        user_id=user_id,
+        location_id=location_id,
+        image_url=image_url,
+        **data,
+    )
+
     db.session.add(catch)
+    db.session.flush()
+
+    catch_id = catch.id
+
     db.session.commit()
+
+    # Obaveštenja šaljemo tek nakon uspešnog čuvanja ulova.
+    notify_followers(catch_id)
+
     return catch
 
 

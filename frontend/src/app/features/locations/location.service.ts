@@ -5,6 +5,10 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { Location, LocationInput } from './location.model';
 
+export interface FollowStatus {
+  following: boolean;
+}
+
 @Injectable({ providedIn: 'root' })
 export class LocationService {
   private readonly http = inject(HttpClient);
@@ -54,5 +58,23 @@ export class LocationService {
 
   removeFavorite(id: number): Observable<Location> {
     return this.http.delete<Location>(`${this.api}/${id}/favorite`);
+  }
+    getFollowStatus(id: number): Observable<FollowStatus> {
+    return this.http.get<FollowStatus>(
+      `${this.api}/${id}/follow`
+    );
+  }
+
+  followLocation(id: number): Observable<FollowStatus> {
+    return this.http.put<FollowStatus>(
+      `${this.api}/${id}/follow`,
+      {}
+    );
+  }
+
+  unfollowLocation(id: number): Observable<FollowStatus> {
+    return this.http.delete<FollowStatus>(
+      `${this.api}/${id}/follow`
+    );
   }
 }

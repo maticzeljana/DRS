@@ -8,6 +8,7 @@ import { DIFFICULTY_LABELS, Location } from '../location.model';
 import { LocationService } from '../location.service';
 import { LocationRating } from '../location-rating/location-rating';
 import { apiErrorMessage } from '../location-utils';
+import { FollowButton } from '../follow-button/follow-button';
 
 /**
  * Stranica jedne lokacije (/locations/:id).
@@ -15,7 +16,7 @@ import { apiErrorMessage } from '../location-utils';
  */
 @Component({
   selector: 'app-location-detail',
-  imports: [RouterLink, CatchList, CommentSection, LocationRating],
+  imports: [RouterLink, CatchList, CommentSection, LocationRating, FollowButton],
   templateUrl: './location-detail.html',
   styleUrl: './location-detail.css',
 })

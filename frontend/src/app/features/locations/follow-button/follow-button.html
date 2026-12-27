@@ -1,0 +1,52 @@
+@if (auth.currentUser()) {
+  <section class="follow-section" aria-label="Praćenje lokacije">
+    <div class="follow-content">
+      <div>
+        <h3>Praćenje lokacije</h3>
+
+        <p class="muted">
+          Primajte obaveštenja kada neko zabeleži novi ulov
+          na ovoj lokaciji.
+        </p>
+      </div>
+
+      @if (following() !== null) {
+        <button
+          type="button"
+          class="btn"
+          [class.secondary]="following()"
+          [disabled]="busy()"
+          [attr.aria-pressed]="following()"
+          (click)="toggleFollow()"
+        >
+          @if (busy()) {
+            Sačekajte…
+          } @else if (following()) {
+            Prestani da pratiš
+          } @else {
+            Prati lokaciju
+          }
+        </button>
+      } @else if (busy()) {
+        <span class="muted" role="status">
+          Učitavanje…
+        </span>
+      }
+    </div>
+
+    @if (error(); as message) {
+      <p class="alert" role="alert">{{ message }}</p>
+
+      @if (following() === null) {
+        <button
+          type="button"
+          class="btn secondary"
+          [disabled]="busy()"
+          (click)="loadStatus(locationId())"
+        >
+          Pokušaj ponovo
+        </button>
+      }
+    }
+  </section>
+}
