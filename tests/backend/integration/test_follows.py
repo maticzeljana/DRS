@@ -17,6 +17,12 @@ from backend.infra.security.auth import register_jwt_handlers
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
 
+from unittest.mock import patch
+
+from backend.infra.persistence.models.catch import Catch
+from backend.services import catch_service
+from backend.services import follower_notification_service
+
 POSTGRES_URL = os.getenv("DRS_TEST_POSTGRES_URL")
 
 pytestmark = pytest.mark.skipif(
@@ -697,3 +703,397 @@ def test_concurrent_follow_and_unfollow_same_user(
     assert response.get_json() == {
         "following": count == 1
     }
+
+@pytest.fixture
+def catch_data():
+    return {
+        "species": "Šaran",
+        "weight_kg": 4.5,
+        "length_cm": 62.0,
+        "caught_on": date(2026, 1, 15),
+    }
+
+
+@pytest.fixture
+def notification_records(app, records):
+    yield records
+
+    with app.app_context():
+        db.session.rollback()
+
+        db.session.execute(
+            delete(Catch).where(
+                Catch.location_id.in_(
+                    [
+                        records["location"],
+                        records["second_location"],
+                    ]
+                )
+            )
+        )
+
+        db.session.commit()
+
+
+@pytest.fixture
+def emit_notification():
+    with patch.object(
+        follower_notification_service,
+        "emit_to_user",
+    ) as emit:
+        yield emit
+
+
+def add_follows(location_id, *user_ids):
+    for user_id in user_ids:
+        db.session.add(
+            Follow(
+                user_id=user_id,
+                location_id=location_id,
+            )
+        )
+
+    db.session.commit()
+
+
+def test_new_catch_notifies_follower(
+    app,
+    notification_records,
+    catch_data,
+    emit_notification,
+):
+    records = notification_records
+
+    with app.app_context():
+        add_follows(
+            records["location"],
+            records["other"],
+        )
+
+        catch = catch_service.create(
+            records["angler"],
+            records["location"],
+            catch_data,
+        )
+
+        emit_notification.assert_called_once()
+
+        user_id, event, payload = emit_notification.call_args.args
+
+        assert user_id == records["other"]
+        assert event == "new_catch"
+        assert payload["catch_id"] == catch.id
+        assert payload["location_id"] == records["location"]
+        assert payload["location_name"] == "Test Dunav"
+        assert payload["species"] == "Šaran"
+        assert payload["weight_kg"] == 4.5
+        assert payload["length_cm"] == 62.0
+
+
+def test_catch_creator_does_not_receive_notification(
+    app,
+    notification_records,
+    catch_data,
+    emit_notification,
+):
+    records = notification_records
+
+    with app.app_context():
+        add_follows(
+            records["location"],
+            records["angler"],
+            records["other"],
+        )
+
+        catch_service.create(
+            records["angler"],
+            records["location"],
+            catch_data,
+        )
+
+        emit_notification.assert_called_once()
+
+        assert (
+            emit_notification.call_args.args[0]
+            == records["other"]
+        )
+
+
+def test_no_notification_when_only_creator_follows(
+    app,
+    notification_records,
+    catch_data,
+    emit_notification,
+):
+    records = notification_records
+
+    with app.app_context():
+        add_follows(
+            records["location"],
+            records["angler"],
+        )
+
+        catch_service.create(
+            records["angler"],
+            records["location"],
+            catch_data,
+        )
+
+        emit_notification.assert_not_called()
+
+
+def test_new_catch_notifies_all_other_followers(
+    app,
+    notification_records,
+    catch_data,
+    emit_notification,
+):
+    records = notification_records
+
+    with app.app_context():
+        add_follows(
+            records["location"],
+            records["angler"],
+            records["other"],
+            records["author"],
+            records["admin"],
+        )
+
+        catch_service.create(
+            records["angler"],
+            records["location"],
+            catch_data,
+        )
+
+        assert emit_notification.call_count == 3
+
+        recipients = {
+            invocation.args[0]
+            for invocation in emit_notification.call_args_list
+        }
+
+        assert recipients == {
+            records["other"],
+            records["author"],
+            records["admin"],
+        }
+
+        assert records["angler"] not in recipients
+
+
+def test_no_notification_for_different_location(
+    app,
+    notification_records,
+    catch_data,
+    emit_notification,
+):
+    records = notification_records
+
+    with app.app_context():
+        add_follows(
+            records["second_location"],
+            records["other"],
+        )
+
+        catch_service.create(
+            records["angler"],
+            records["location"],
+            catch_data,
+        )
+
+        emit_notification.assert_not_called()
+
+
+def test_no_notification_without_followers(
+    app,
+    notification_records,
+    catch_data,
+    emit_notification,
+):
+    records = notification_records
+
+    with app.app_context():
+        catch = catch_service.create(
+            records["angler"],
+            records["location"],
+            catch_data,
+        )
+
+        assert catch.id is not None
+        emit_notification.assert_not_called()
+
+
+def test_unfollowed_user_does_not_receive_notification(
+    app,
+    notification_records,
+    catch_data,
+    emit_notification,
+):
+    records = notification_records
+
+    with app.app_context():
+        add_follows(
+            records["location"],
+            records["other"],
+        )
+
+        db.session.execute(
+            delete(Follow).where(
+                Follow.user_id == records["other"],
+                Follow.location_id == records["location"],
+            )
+        )
+
+        db.session.commit()
+
+        catch_service.create(
+            records["angler"],
+            records["location"],
+            catch_data,
+        )
+
+        emit_notification.assert_not_called()
+
+
+def test_missing_catch_sends_no_notification(
+    app,
+    notification_records,
+    emit_notification,
+):
+    with app.app_context():
+        follower_notification_service.notify_followers(-1)
+
+        emit_notification.assert_not_called()
+
+
+def test_notification_failure_preserves_saved_catch(
+    app,
+    notification_records,
+    catch_data,
+    emit_notification,
+):
+    records = notification_records
+
+    emit_notification.side_effect = RuntimeError(
+        "WebSocket unavailable"
+    )
+
+    with app.app_context():
+        add_follows(
+            records["location"],
+            records["other"],
+        )
+
+        catch = catch_service.create(
+            records["angler"],
+            records["location"],
+            catch_data,
+        )
+
+        catch_id = catch.id
+
+        db.session.remove()
+
+        saved_catch = db.session.get(Catch, catch_id)
+
+        assert saved_catch is not None
+        assert saved_catch.species == "Šaran"
+
+        emit_notification.assert_called_once()
+
+
+def test_multiple_catches_generate_separate_notifications(
+    app,
+    notification_records,
+    catch_data,
+    emit_notification,
+):
+    records = notification_records
+
+    with app.app_context():
+        add_follows(
+            records["location"],
+            records["other"],
+        )
+
+        first = catch_service.create(
+            records["angler"],
+            records["location"],
+            catch_data,
+        )
+
+        second = catch_service.create(
+            records["angler"],
+            records["location"],
+            {**catch_data, "species": "Štuka"},
+        )
+
+        assert emit_notification.call_count == 2
+
+        catch_ids = [
+            invocation.args[2]["catch_id"]
+            for invocation in emit_notification.call_args_list
+        ]
+
+        assert catch_ids == [first.id, second.id]
+
+
+def test_updating_existing_catch_does_not_notify_followers(
+    app,
+    notification_records,
+    catch_data,
+    emit_notification,
+):
+    records = notification_records
+
+    with app.app_context():
+        add_follows(
+            records["location"],
+            records["other"],
+        )
+
+        catch = catch_service.create(
+            records["angler"],
+            records["location"],
+            catch_data,
+        )
+
+        emit_notification.reset_mock()
+
+        catch_service.update(
+            catch.id,
+            records["angler"],
+            {"weight_kg": 6.0},
+        )
+
+        emit_notification.assert_not_called()
+
+
+def test_deleting_existing_catch_does_not_notify_followers(
+    app,
+    notification_records,
+    catch_data,
+    emit_notification,
+):
+    records = notification_records
+
+    with app.app_context():
+        add_follows(
+            records["location"],
+            records["other"],
+        )
+
+        catch = catch_service.create(
+            records["angler"],
+            records["location"],
+            catch_data,
+        )
+
+        emit_notification.reset_mock()
+
+        catch_service.delete(
+            catch.id,
+            records["angler"],
+        )
+
+        emit_notification.assert_not_called()
