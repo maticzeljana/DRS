@@ -1,0 +1,174 @@
+<section class="weather-panel" aria-label="Vremenska prognoza">
+  <header class="weather-header">
+    <div>
+      <h2>Vremenska prognoza</h2>
+      <p class="muted">Uslovi za ribolov u narednim danima</p>
+    </div>
+
+    @if (forecast(); as weather) {
+      <button
+        type="button"
+        class="btn secondary"
+        [disabled]="loading()"
+        (click)="retry()"
+      >
+        Osveži
+      </button>
+    }
+  </header>
+
+  @if (loading()) {
+    <p class="weather-state" role="status">
+      Učitavanje vremenske prognoze…
+    </p>
+  } @else if (error(); as message) {
+    <div class="weather-unavailable" role="alert">
+      <p>{{ message }}</p>
+
+      <button
+        type="button"
+        class="btn secondary"
+        (click)="retry()"
+      >
+        Pokušaj ponovo
+      </button>
+    </div>
+  } @else if (forecast(); as weather) {
+    @if (weather.stale) {
+      <div class="weather-warning" role="status">
+        <strong>Zastarela prognoza</strong>
+
+        <p>
+          {{
+            weather.message ||
+            'Prikazana je poslednja uspešno preuzeta prognoza.'
+          }}
+        </p>
+      </div>
+    }
+
+    <div class="forecast-grid">
+      @for (day of weather.days; track day.date) {
+        <article class="forecast-card">
+          <header class="day-header">
+            <h3>{{ day.date | date: 'dd.MM.yyyy.' }}</h3>
+
+            <span
+              class="score"
+              [class.good]="day.score >= 70"
+              [class.moderate]="day.score >= 40 && day.score < 70"
+              [class.poor]="day.score < 40"
+            >
+              {{ day.score }}/100
+            </span>
+          </header>
+
+          <p
+            class="category"
+            [class.good]="day.score >= 70"
+            [class.moderate]="day.score >= 40 && day.score < 70"
+            [class.poor]="day.score < 40"
+          >
+            {{ day.category_label }}
+          </p>
+
+          <progress
+            class="score-bar"
+            [value]="day.score"
+            max="100"
+            [class.good]="day.score >= 70"
+            [class.moderate]="day.score >= 40 && day.score < 70"
+            [class.poor]="day.score < 40"
+            aria-label="Ocena uslova za ribolov"
+          ></progress>
+
+          <div class="weather-group">
+            <h4>Temperatura</h4>
+
+            <dl>
+              <dt>Prosečna</dt>
+              <dd>
+                {{ formatValue(day.temperature.avg, weather.units.temperature) }}
+              </dd>
+
+              <dt>Minimalna</dt>
+              <dd>
+                {{ formatValue(day.temperature.min, weather.units.temperature) }}
+              </dd>
+
+              <dt>Maksimalna</dt>
+              <dd>
+                {{ formatValue(day.temperature.max, weather.units.temperature) }}
+              </dd>
+            </dl>
+          </div>
+
+          <div class="weather-group">
+            <h4>Vetar</h4>
+
+            <dl>
+              <dt>Prosečna brzina</dt>
+              <dd>
+                {{ formatValue(day.wind.speed_avg, weather.units.wind_speed) }}
+              </dd>
+
+              <dt>Maksimalna brzina</dt>
+              <dd>
+                {{ formatValue(day.wind.speed_max, weather.units.wind_speed) }}
+              </dd>
+
+              <dt>Pravac</dt>
+              <dd>
+                {{ day.wind.direction_label || '—' }}
+
+                @if (day.wind.direction_deg != null) {
+                  ({{ day.wind.direction_deg }}°)
+                }
+              </dd>
+            </dl>
+          </div>
+
+          <div class="weather-group">
+            <h4>Atmosferski pritisak</h4>
+
+            <dl>
+              <dt>Prosečni</dt>
+              <dd>
+                {{ formatValue(day.pressure.avg, weather.units.pressure) }}
+              </dd>
+
+              <dt>Minimalni</dt>
+              <dd>
+                {{ formatValue(day.pressure.min, weather.units.pressure) }}
+              </dd>
+
+              <dt>Maksimalni</dt>
+              <dd>
+                {{ formatValue(day.pressure.max, weather.units.pressure) }}
+              </dd>
+
+              <dt>Promena</dt>
+              <dd>{{ formatPressureChange(day.pressure.change) }}</dd>
+            </dl>
+          </div>
+
+          <div class="recommendation">
+            <h4>Preporuka</h4>
+            <p>{{ day.recommendation }}</p>
+          </div>
+        </article>
+      }
+    </div>
+
+    <footer class="weather-footer">
+      <span>Izvor: {{ weather.source }}</span>
+
+      @if (weather.fetched_at) {
+        <span>
+          Poslednje ažuriranje:
+          {{ weather.fetched_at | date: 'dd.MM.yyyy. HH:mm' }}
+        </span>
+      }
+    </footer>
+  }
+</section>

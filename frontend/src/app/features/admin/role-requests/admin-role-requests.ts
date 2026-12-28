@@ -10,20 +10,14 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { Observable, Subscription, finalize } from 'rxjs';
-
-import { io } from 'socket.io-client';
-import { environment } from '../../../../environments/environment';
-import { AuthService } from '../../../core/auth.service';
+import { Observable, Subscription, finalize, merge } from 'rxjs';
 
 import { RoleRequest } from '../../role-requests/role-request.model';
 import { AdminRoleRequest } from '../admin-role-request.model';
 import { AdminRoleRequestService } from '../admin-role-request.service';
 
-export const ADMIN_SOCKET = new InjectionToken<typeof io>('Admin socket factory', {
-  providedIn: 'root',
-  factory: () => io,
-});
+import { RealtimeService } from '../../../core/realtime.service';
+
 
 @Component({
   selector: 'app-admin-role-requests',
@@ -34,8 +28,7 @@ export const ADMIN_SOCKET = new InjectionToken<typeof io>('Admin socket factory'
 export class AdminRoleRequests implements OnInit {
   private readonly service = inject(AdminRoleRequestService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly openSocket = inject(ADMIN_SOCKET);
-  private readonly auth = inject(AuthService);
+  private readonly realtime = inject(RealtimeService);
   private refresh?: Subscription;
   private refreshPending = false;
 
@@ -51,30 +44,15 @@ export class AdminRoleRequests implements OnInit {
   protected readonly rejectReason = signal('');
 
     ngOnInit(): void {
-    this.load();
+      this.load();
 
-    if (!this.auth.token()) return;
-
-    const socket = this.openSocket(environment.socketUrl, {
-      autoConnect: false,
-      auth: (send) => send({ token: this.auth.token() }),
-      transports: ['websocket'],
-    });
-
-    // Also cover submissions during the initial handshake or a disconnect.
-    const sync = () => this.syncRequests();
-
-    socket.on('connect', sync);
-    socket.on('role_request:new', sync);
-
-    this.destroyRef.onDestroy(() => {
-      socket.off('connect', sync);
-      socket.off('role_request:new', sync);
-      socket.disconnect();
-    });
-
-    socket.connect();
-  }
+      merge(
+        this.realtime.newRoleRequest$,
+        this.realtime.connected$
+      )
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe(() => this.syncRequests());
+    }
 
   private syncRequests(): void {
     if (this.loading() || this.busyId() !== null) {
