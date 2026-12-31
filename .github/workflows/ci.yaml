@@ -74,3 +74,85 @@ jobs:
       - name: Run frontend tests
         run: npm test -- --watch=false --browsers=ChromeHeadless
         working-directory: frontend
+
+  end-to-end:
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U ci -d ci"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+
+    env:
+      DATABASE_URL: postgresql+psycopg://ci:ci@localhost:5432/ci
+      JWT_SECRET_KEY: ci-only-secret-ci-only-secret-ci-only
+      REDIS_URL: redis://localhost:6379/0
+      ALLOWED_ORIGINS: http://localhost:4200,http://127.0.0.1:4200
+      SEED_PASSWORD: Test1234!
+      DEMO_EMAIL: ci@example.com
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install backend dependencies
+        run: pip install -r backend/requirements-dev.txt
+
+      - name: Install frontend dependencies
+        run: npm ci
+        working-directory: frontend
+
+      - name: Prepare application data
+        run: |
+          python -m flask --app backend.run db upgrade
+          python -m flask --app backend.run demo-data
+
+      # flask run, jer "python -m backend.run" ne radi bez interaktivnog terminala.
+      - name: Start backend
+        run: python -m flask --app backend.run run --host 127.0.0.1 --port 5000 > /tmp/drs-backend.log 2>&1 &
+
+      - name: Start frontend
+        run: npm start -- --host 127.0.0.1 --port 4200 > /tmp/drs-frontend.log 2>&1 &
+        working-directory: frontend
+
+      - name: Wait for application
+        run: |
+          for i in {1..60}; do
+            if curl --fail --silent http://127.0.0.1:5000/api/health >/dev/null &&
+               curl --fail --silent http://127.0.0.1:4200 >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Backend log:"
+          cat /tmp/drs-backend.log
+          echo "Frontend log:"
+          cat /tmp/drs-frontend.log
+          exit 1
+
+      - name: Run end-to-end smoke test
+        run: python -m scripts.smoke_system --api http://127.0.0.1:5000 --client http://127.0.0.1:4200
