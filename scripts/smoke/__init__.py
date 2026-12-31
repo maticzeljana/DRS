@@ -1,0 +1,1 @@
+"""Operativne smoke skripte."""

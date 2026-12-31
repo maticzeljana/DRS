@@ -7,7 +7,7 @@ import {
 import { RouterLink } from '@angular/router';
 
 import { AuthService } from '../auth.service';
-import { CatchNotification } from '../catch-notification.model';
+import { CatchNotification } from './catch-notification.model';
 import { RealtimeService } from '../realtime.service';
 
 @Component({

@@ -11,7 +11,7 @@ import { io } from 'socket.io-client';
 
 import { environment } from '../../environments/environment';
 import { AuthService } from './auth.service';
-import { CatchNotification } from './catch-notification.model';
+import { CatchNotification } from './notifications/catch-notification.model';
 
 export const REALTIME_SOCKET = new InjectionToken<typeof io>(
   'Realtime socket factory',

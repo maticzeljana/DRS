@@ -155,4 +155,4 @@ jobs:
           exit 1
 
       - name: Run end-to-end smoke test
-        run: python -m scripts.smoke_system --api http://127.0.0.1:5000 --client http://127.0.0.1:4200
+        run: python -m scripts.smoke.system --api http://127.0.0.1:5000 --client http://127.0.0.1:4200

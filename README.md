@@ -240,7 +240,7 @@ flask --app backend.run demo-data
 With the backend and frontend running, verify the whole system:
 
 ```bash
-python -m scripts.smoke_system
+python -m scripts.smoke.system
 ```
 
 ### 5. Cloudinary configuration

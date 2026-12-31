@@ -3,7 +3,7 @@ from datetime import date, timedelta
 import pytest
 from marshmallow import ValidationError
 
-from backend.api.schemas.profile import ProfileSchema
+from backend.api.users.schemas import ProfileSchema
 
 schema = ProfileSchema()
 

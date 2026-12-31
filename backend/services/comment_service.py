@@ -2,7 +2,7 @@
 from sqlalchemy import text as sql
 
 from backend.bootstrap.extensions import db
-from backend.infra.notifications.email import (
+from backend.infra.email.service import (
     EmailSubmissionError,
     send_email,
 )

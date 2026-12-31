@@ -1,8 +1,8 @@
 from flask import Blueprint
 from flask_jwt_extended import get_jwt, jwt_required
 
-from backend.api.schemas.auth import LoginSchema, RegisterSchema
-from backend.api.schemas.user import user_schema
+from backend.api.auth.schemas import LoginSchema, RegisterSchema
+from backend.api.users.schemas import user_schema
 from backend.api.utils import load_json
 from backend.services import auth_service
 

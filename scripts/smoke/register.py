@@ -1,7 +1,7 @@
 """Proba registracije. Pokreće se dok backend radi.
 
-    python scripts/smoke_register.py
-    python scripts/smoke_register.py http://localhost:5000
+    python -m scripts.smoke.register
+    python -m scripts.smoke.register http://localhost:5000
 
 Test korisnici imaju imejl smoke.<id>.<n>@example.com; brisanje posle testa:
     DELETE FROM users WHERE email LIKE 'smoke.%@example.com';

@@ -1,7 +1,7 @@
 """Proba prijave. Pokreće se dok backend radi i posle `flask ... seed`.
 
-    python scripts/smoke_login.py
-    python scripts/smoke_login.py http://localhost:5000 Test1234!
+    python -m scripts.smoke.login
+    python -m scripts.smoke.login http://localhost:5000 Test1234!
 
 Lozinka seed korisnika je SEED_PASSWORD iz .env (podrazumevano Test1234!).
 """

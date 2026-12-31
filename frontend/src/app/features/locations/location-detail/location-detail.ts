@@ -11,10 +11,7 @@ import { apiErrorMessage } from '../location-utils';
 import { FollowButton } from '../follow-button/follow-button';
 import { WeatherPanel } from '../weather-panel/weather-panel';
 
-/**
- * Stranica jedne lokacije (/locations/:id).
- * Tuđe komponente su ubačene na dnu: CatchList (Antonija) i CommentSection (Nina).
- */
+/** Stranica jedne lokacije. */
 @Component({
   selector: 'app-location-detail',
   imports: [RouterLink, CatchList, CommentSection, LocationRating, FollowButton, WeatherPanel],

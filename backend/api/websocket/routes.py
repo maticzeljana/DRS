@@ -7,10 +7,9 @@ from flask_socketio import join_room
 from jwt.exceptions import PyJWTError
 from redis.exceptions import RedisError
 
-from backend.bootstrap.extensions import db, socketio
+from backend.bootstrap.extensions import socketio
 from backend.domain import UserRole
 from backend.infra.persistence.models import User
-from backend.infra.websocket.security import is_token_blacklisted
 from backend.infra.websocket.service import ADMINS_ROOM, user_room
 
 
@@ -33,15 +32,17 @@ def handle_connect(auth=None):
     except (PyJWTError, JWTExtendedException, TypeError, ValueError):
         return False
 
+    from backend.api import websocket as websocket_api
+
     try:
-        if is_token_blacklisted(jti):
+        if websocket_api.is_token_blacklisted(jti):
             return False
     except RedisError:
         # Ne prihvatamo token ako ne možemo da proverimo da li je odjavljen.
         current_app.logger.warning("WebSocket: Redis provera tokena nije dostupna.")
         return False
 
-    user = db.session.get(User, user_id)
+    user = websocket_api.db.session.get(User, user_id)
     if user is None:
         return False
 

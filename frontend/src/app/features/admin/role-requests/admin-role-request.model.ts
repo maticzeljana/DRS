@@ -1,4 +1,4 @@
-import { RoleRequest } from '../role-requests/role-request.model';
+import { RoleRequest } from '../../role-requests/role-request.model';
 
 export interface AdminRoleRequest extends RoleRequest {
   first_name: string;

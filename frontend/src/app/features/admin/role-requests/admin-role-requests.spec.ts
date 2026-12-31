@@ -12,7 +12,7 @@ import { provideRouter } from '@angular/router';
 import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../core/auth.service';
 import { authInterceptor } from '../../../core/auth.interceptor';
-import { AdminRoleRequest } from '../admin-role-request.model';
+import { AdminRoleRequest } from './admin-role-request.model';
 import { AdminRoleRequests } from './admin-role-requests';
 import { RealtimeService } from '../../../core/realtime.service';
 import { Subject } from 'rxjs';const URL = `${environment.apiUrl}/admin/role-requests`;

@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { environment } from '../../environments/environment';
 import { AuthService } from './auth.service';
-import { CatchNotification } from './catch-notification.model';
+import { CatchNotification } from './notifications/catch-notification.model';
 import { REALTIME_SOCKET, RealtimeService } from './realtime.service';
 
 describe('RealtimeService', () => {
