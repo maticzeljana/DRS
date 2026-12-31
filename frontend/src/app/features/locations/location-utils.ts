@@ -1,4 +1,6 @@
 
+import { apiErrorMessage as sharedApiErrorMessage } from '../../shared/api-error';
+
 export function apiErrorMessage(err: unknown, fallback: string): string {
   const body = (
     err as { error?: { error?: string; details?: Record<string, string[] | string> } }
@@ -9,5 +11,5 @@ export function apiErrorMessage(err: unknown, fallback: string): string {
     );
     return `${body.error ?? 'Neispravni podaci.'} ${lines.join('; ')}`;
   }
-  return body?.error ?? fallback;
+  return body?.error ?? sharedApiErrorMessage(err, fallback);
 }

@@ -3,7 +3,7 @@ from datetime import date, timedelta
 import pytest
 from marshmallow import ValidationError
 
-from backend.api.schemas.auth import RegisterSchema
+from backend.api.auth.schemas import RegisterSchema
 
 schema = RegisterSchema()
 

@@ -13,8 +13,8 @@ import { RouterLink } from '@angular/router';
 import { Observable, Subscription, finalize, merge } from 'rxjs';
 
 import { RoleRequest } from '../../role-requests/role-request.model';
-import { AdminRoleRequest } from '../admin-role-request.model';
-import { AdminRoleRequestService } from '../admin-role-request.service';
+import { AdminRoleRequest } from './admin-role-request.model';
+import { AdminRoleRequestService } from './admin-role-request.service';
 
 import { RealtimeService } from '../../../core/realtime.service';
 

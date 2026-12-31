@@ -5,11 +5,10 @@ from marshmallow import RAISE, Schema, ValidationError, fields, pre_load, valida
 
 from backend.domain import Gender
 
+
 REQUIRED = {"required": "Polje je obavezno.", "null": "Polje je obavezno."}
 INVALID = "Neispravna vrednost."
-
 NAME_RE = re.compile(r"^[^\W\d_]+(?:[ '\-][^\W\d_]+)*$")
-
 STRIP_FIELDS = ("first_name", "last_name", "email", "country", "street", "street_number")
 
 
@@ -25,14 +24,10 @@ def _name(max_len: int = 50) -> fields.String:
 
 
 class ProfileSchema(Schema):
-    """Podaci profila (bez lozinke, uloge i slike). Nepoznata polja se odbijaju, pa se uloga ili
-    slika ne mogu postaviti kroz ovaj zahtev."""
-
     class Meta:
         unknown = RAISE
 
     error_messages = {"unknown": "Nepoznato polje."}
-
     first_name = _name()
     last_name = _name()
     email = fields.Email(
@@ -48,7 +43,8 @@ class ProfileSchema(Schema):
         required=True,
         error_messages={**REQUIRED, "invalid": INVALID},
         validate=validate.OneOf(
-            [g.value for g in Gender], error="Dozvoljene vrednosti: male, female, other."
+            [g.value for g in Gender],
+            error="Dozvoljene vrednosti: male, female, other.",
         ),
     )
     country = fields.String(
@@ -84,3 +80,21 @@ class ProfileSchema(Schema):
             raise ValidationError("Datum rođenja ne može biti u budućnosti.")
         if value.year < today.year - 120:
             raise ValidationError("Datum rođenja nije realan.")
+
+
+class UserSchema(Schema):
+    id = fields.Int()
+    first_name = fields.Str()
+    last_name = fields.Str()
+    email = fields.Str()
+    birth_date = fields.Date()
+    gender = fields.Str()
+    country = fields.Str()
+    street = fields.Str()
+    street_number = fields.Str()
+    role = fields.Str()
+    image_url = fields.Str(allow_none=True)
+    created_at = fields.DateTime()
+
+
+user_schema = UserSchema()

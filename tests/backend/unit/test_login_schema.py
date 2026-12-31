@@ -1,7 +1,7 @@
 import pytest
 from marshmallow import ValidationError
 
-from backend.api.schemas.auth import LoginSchema
+from backend.api.auth.schemas import LoginSchema
 
 schema = LoginSchema()
 

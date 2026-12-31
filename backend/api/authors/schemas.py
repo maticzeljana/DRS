@@ -1,12 +1,6 @@
-from flask import Blueprint
-from flask_jwt_extended import get_jwt_identity, jwt_required
 from marshmallow import Schema, fields
 
-from backend.services import author_profile_service
-
-from .locations.schemas import LocationOutSchema
-
-authors_bp = Blueprint("authors", __name__, url_prefix="/authors")
+from backend.api.locations.schemas import LocationOutSchema
 
 
 class BiggestCatchSchema(Schema):
@@ -21,7 +15,6 @@ class BiggestCatchSchema(Schema):
 
 
 class AuthorProfileSchema(Schema):
-
     id = fields.Integer()
     first_name = fields.String()
     last_name = fields.String()
@@ -35,10 +28,3 @@ class AuthorProfileSchema(Schema):
 
 
 author_profile_out = AuthorProfileSchema()
-
-
-@authors_bp.get("/<int:author_id>")
-@jwt_required()
-def get_author(author_id: int):
-    profile = author_profile_service.get_profile(author_id, int(get_jwt_identity()))
-    return author_profile_out.dump(profile)

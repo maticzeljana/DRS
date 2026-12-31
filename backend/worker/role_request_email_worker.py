@@ -7,7 +7,7 @@ from backend.bootstrap.extensions import db
 from backend.infra.persistence.models.role_request_email import (
     RoleRequestEmail,
 )
-from backend.worker.email_worker import send_email_worker
+from backend.infra.email.provider import send_email_worker
 
 
 logger = logging.getLogger(__name__)

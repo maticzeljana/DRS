@@ -4,7 +4,7 @@ from unittest.mock import patch
 import pytest
 
 from backend.infra.email.brevo_email import BrevoEmailError
-from backend.worker.email_worker import (
+from backend.infra.email.provider import (
     EmailProviderConfigurationError,
     send_email_worker,
 )
@@ -14,10 +14,10 @@ from backend.worker.email_worker import (
 def providers():
     with (
         patch(
-            "backend.worker.email_worker._send_smtp_email"
+            "backend.infra.email.provider._send_smtp_email"
         ) as smtp,
         patch(
-            "backend.worker.email_worker.send_brevo_email"
+            "backend.infra.email.provider.send_brevo_email"
         ) as brevo,
     ):
         yield smtp, brevo

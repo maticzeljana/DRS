@@ -1,6 +1,6 @@
 from flask import Blueprint, jsonify
 
-from backend.api.schemas.role_request import role_request_schema
+from backend.api.role_requests.schemas import role_request_schema
 from backend.infra.security.auth import current_user, login_required
 from backend.services import role_request_service
 

@@ -28,7 +28,7 @@ def register_seed_command(app) -> None:
     @app.cli.command("demo-data")
     def demo_data_command():
         """Seed-ovi i dodatni podaci za odbranu."""
-        from backend.infra.persistence.demo_data import load_demo_data
+        from backend.infra.persistence.seeds.demo_data import load_demo_data
 
         load_demo_data()
         click.echo("Demo podaci su spremni.")

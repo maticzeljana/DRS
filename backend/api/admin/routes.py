@@ -2,7 +2,7 @@ from io import BytesIO
 
 from flask import Blueprint, send_file
 
-from backend.api.schemas.role_request import (
+from backend.api.role_requests.schemas import (
     admin_role_requests_schema,
     reject_role_request_schema,
     role_request_schema,
@@ -19,7 +19,7 @@ admin_bp = Blueprint(
     url_prefix="/admin",
 )
 
-from backend.api.schemas.admin_user import admin_users_schema
+from backend.api.admin.schemas import admin_users_schema
 from backend.services import admin_user_service, report_service, statistics_service
 
 

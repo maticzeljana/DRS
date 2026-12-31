@@ -1,4 +1,4 @@
-"""Proba keša na pravom Redis-u:  python -m scripts.smoke_cache"""
+"""Proba keša na pravom Redis-u: python -m scripts.smoke.cache"""
 
 from backend.bootstrap import create_app
 from backend.infra.redis.cache import get_or_load, invalidate

@@ -3,8 +3,9 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from backend.infra.notifications import email
-from backend.worker import email_worker
+from backend.infra.email import process as email_process
+from backend.infra.email import service as email
+from backend.infra.email import provider as email_provider
 
 @pytest.fixture(autouse=True)
 def force_smtp_provider(monkeypatch):
@@ -68,17 +69,13 @@ def test_email_job_success(
         fake_redis
     )
 
-    monkeypatch.setattr(
-        email_worker, "Redis", redis_factory
-    )
+    monkeypatch.setattr(email_process, "Redis", redis_factory)
 
     sender = MagicMock()
 
-    monkeypatch.setattr(
-        email_worker, "send_email_worker", sender
-    )
+    monkeypatch.setattr(email_process, "send_email_worker", sender)
 
-    email_worker.run_email_job(
+    email_process.run_email_job(
         "test-job",
         "redis://localhost:6379/15",
         "test@example.com",
@@ -114,17 +111,15 @@ def test_email_job_failure(
         fake_redis
     )
 
-    monkeypatch.setattr(
-        email_worker, "Redis", redis_factory
-    )
+    monkeypatch.setattr(email_process, "Redis", redis_factory)
 
     monkeypatch.setattr(
-        email_worker,
+        email_process,
         "send_email_worker",
         MagicMock(side_effect=error),
     )
 
-    email_worker.run_email_job(
+    email_process.run_email_job(
         "failed-job",
         "redis://localhost:6379/15",
         "test@example.com",
@@ -194,15 +189,15 @@ def test_invalid_smtp_configuration(
     smtp_ssl = MagicMock()
 
     monkeypatch.setattr(
-        email_worker.smtplib, "SMTP", smtp
+        email_provider.smtplib, "SMTP", smtp
     )
 
     monkeypatch.setattr(
-        email_worker.smtplib, "SMTP_SSL", smtp_ssl
+        email_provider.smtplib, "SMTP_SSL", smtp_ssl
     )
 
-    with pytest.raises(email_worker.SMTPConfigurationError):
-        email_worker.send_email_worker(
+    with pytest.raises(email_provider.SMTPConfigurationError):
+        email_provider.send_email_worker(
             "recipient@example.com",
             "Test",
             "Poruka",
@@ -219,11 +214,11 @@ def mock_smtp(monkeypatch):
     smtp_ssl = MagicMock()
 
     monkeypatch.setattr(
-        email_worker.smtplib, "SMTP", smtp
+        email_provider.smtplib, "SMTP", smtp
     )
 
     monkeypatch.setattr(
-        email_worker.smtplib, "SMTP_SSL", smtp_ssl
+        email_provider.smtplib, "SMTP_SSL", smtp_ssl
     )
 
     return smtp, smtp_ssl
@@ -232,7 +227,7 @@ def test_send_email_with_tls(smtp_config, mock_smtp):
     smtp, smtp_ssl = mock_smtp
     server = smtp.return_value.__enter__.return_value
 
-    email_worker.send_email_worker(
+    email_provider.send_email_worker(
         "recipient@example.com",
         "Test subject",
         "Test message",
@@ -283,7 +278,7 @@ def test_send_email_with_ssl(
         smtp_ssl.return_value.__enter__.return_value
     )
 
-    email_worker.send_email_worker(
+    email_provider.send_email_worker(
         "recipient@example.com",
         "Test subject",
         "Test message",
@@ -323,7 +318,7 @@ def test_send_email_without_authentication(
 
     server = smtp.return_value.__enter__.return_value
 
-    email_worker.send_email_worker(
+    email_provider.send_email_worker(
         "recipient@example.com",
         "Test subject",
         "Test message",
@@ -390,7 +385,7 @@ def test_smtp_errors_are_propagated(
         getattr(server, stage).side_effect = error
 
     with pytest.raises(type(error)) as exc:
-        email_worker.send_email_worker(
+        email_provider.send_email_worker(
             "recipient@example.com",
             "Test subject",
             "Test message",
@@ -445,10 +440,10 @@ def test_smtp_result_is_saved_to_redis(
     )
 
     monkeypatch.setattr(
-        email_worker, "Redis", redis_factory
+        email_process, "Redis", redis_factory
     )
 
-    email_worker.run_email_job(
+    email_process.run_email_job(
         "smtp-test-job",
         "redis://localhost:6379/15",
         "recipient@example.com",

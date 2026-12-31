@@ -1,9 +1,8 @@
 from flask import Blueprint, request
 from flask_jwt_extended import get_jwt
 
-from backend.api.schemas.auth import ChangePasswordSchema
-from backend.api.schemas.profile import ProfileSchema
-from backend.api.schemas.user import user_schema
+from backend.api.auth.schemas import ChangePasswordSchema
+from backend.api.users.schemas import ProfileSchema, user_schema
 from backend.api.utils import load_json
 from backend.infra.security.auth import current_user, login_required
 from backend.services import user_service

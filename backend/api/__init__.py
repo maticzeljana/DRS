@@ -2,17 +2,17 @@ from flask import Blueprint
 
 from backend.infra.media import ImageUploadError, ImageValidationError
 
-from .auth import auth_bp
-from .authors import authors_bp
-from .catches import catches_bp
-from .comments import comments_bp
-from .weather import weather_bp
-from .errors import register_error_handlers
-from .locations import favorites_bp, locations_bp
-from .rankings import rankings_bp
-from .users import users_bp
-from .role_requests import role_requests_bp
-from .admin import admin_bp
+from backend.api.admin.routes import admin_bp
+from backend.api.auth.routes import auth_bp
+from backend.api.authors.routes import authors_bp
+from backend.api.catches import catches_bp
+from backend.api.comments import comments_bp
+from backend.api.errors import register_error_handlers
+from backend.api.locations import favorites_bp, locations_bp
+from backend.api.rankings.routes import rankings_bp
+from backend.api.role_requests.routes import role_requests_bp
+from backend.api.users.routes import users_bp
+from backend.api.weather import weather_bp
 
 api = Blueprint("api", __name__, url_prefix="/api")
 register_error_handlers(api)

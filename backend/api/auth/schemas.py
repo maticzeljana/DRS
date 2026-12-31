@@ -1,6 +1,6 @@
 from marshmallow import RAISE, Schema, ValidationError, fields, pre_load, validate
 
-from .profile import INVALID, REQUIRED, ProfileSchema
+from backend.api.users.schemas import INVALID, REQUIRED, ProfileSchema
 
 
 def validate_password(value: str) -> None:
@@ -16,7 +16,6 @@ def validate_password(value: str) -> None:
 
 
 class RegisterSchema(ProfileSchema):
-
     password = fields.String(
         required=True,
         load_only=True,
@@ -30,13 +29,11 @@ class LoginSchema(Schema):
         unknown = RAISE
 
     error_messages = {"unknown": "Nepoznato polje."}
-
     email = fields.Email(
         required=True,
         error_messages={**REQUIRED, "invalid": "Neispravan imejl."},
         validate=validate.Length(max=120, error="Imejl može imati najviše 120 karaktera."),
     )
-    
     password = fields.String(
         required=True,
         load_only=True,
@@ -57,7 +54,6 @@ class ChangePasswordSchema(Schema):
         unknown = RAISE
 
     error_messages = {"unknown": "Nepoznato polje."}
-
     current_password = fields.String(
         required=True,
         load_only=True,

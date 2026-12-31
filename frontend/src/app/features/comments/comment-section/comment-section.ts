@@ -5,13 +5,10 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AuthService } from '../../../core/auth.service';
 import { Comment } from '../comment.model';
 import { CommentService } from '../comment.service';
-import { imageError, trimmedLength } from '../../catches/catch-validators';
+import { imageError } from '../../../shared/image-validation';
+import { trimmedLength } from '../../../shared/text-validation';
 
-/**
- * Komentari jedne lokacije: lista + forma za novi komentar.
- * Jovana ga ubacuje na stranicu lokacije:
- *   <app-comment-section [locationId]="location.id" />
- */
+/** Komentari jedne lokacije: lista i forma za novi komentar. */
 @Component({
   selector: 'app-comment-section',
   imports: [ReactiveFormsModule, DatePipe],

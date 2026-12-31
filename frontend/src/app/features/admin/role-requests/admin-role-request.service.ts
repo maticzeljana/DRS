@@ -2,8 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 
-import { environment } from '../../../environments/environment';
-import { RoleRequest } from '../role-requests/role-request.model';
+import { environment } from '../../../../environments/environment';
+import { RoleRequest } from '../../role-requests/role-request.model';
 import { AdminRoleRequest } from './admin-role-request.model';
 
 @Injectable({ providedIn: 'root' })

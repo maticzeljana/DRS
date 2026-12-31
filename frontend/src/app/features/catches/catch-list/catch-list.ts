@@ -6,11 +6,7 @@ import { LocationCatches } from '../catch.model';
 import { CatchService } from '../catch.service';
 import { apiErrorMessage } from '../catch-validators';
 
-/**
- * Lista ulova i rekordni ulov za jednu lokaciju.
- * Jovana ga ubacuje na stranicu lokacije:
- *   <app-catch-list [locationId]="location.id" />
- */
+/** Lista ulova i rekordni ulov za jednu lokaciju. */
 @Component({
   selector: 'app-catch-list',
   imports: [RouterLink, DatePipe, DecimalPipe],

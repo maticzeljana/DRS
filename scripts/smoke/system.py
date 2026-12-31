@@ -1,7 +1,7 @@
 """Brza provera celog pokrenutog sistema (čita podatke, plus prijava i odjava).
 
-    python -m scripts.smoke_system
-    python -m scripts.smoke_system --api http://192.168.0.10:5000 --client http://192.168.0.11
+    python -m scripts.smoke.system
+    python -m scripts.smoke.system --api http://192.168.0.10:5000 --client http://192.168.0.11
 
 Pre toga:  flask --app backend.run demo-data
 """
