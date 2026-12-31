@@ -1,0 +1,44 @@
+# Računar B: Engine i email worker.  Pokretanje (iz korena repozitorijuma):
+#   docker compose --env-file deploy/backend.env -f deploy/compose.backend.yaml up -d --build
+# Baza i Redis su na drugom računaru, zato nema depends_on prema njima:
+# dok nisu dostupni, kontejneri se ponovo pokreću (restart).
+name: drs-backend
+
+x-env: &env
+  env_file:
+    - backend.env
+  restart: unless-stopped
+
+services:
+  engine:
+    <<: *env
+    image: drs-engine:local
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    environment:
+      # Bez ovih vrednosti compose odmah prijavljuje grešku.
+      DATABASE_URL: ${DATABASE_URL:?Zadati DATABASE_URL u deploy/backend.env}
+      REDIS_URL: ${REDIS_URL:?Zadati REDIS_URL u deploy/backend.env}
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:?Zadati JWT_SECRET_KEY u deploy/backend.env}
+      FLASK_DEBUG: "false"
+      PORT: "5000"
+    ports:
+      - "${ENGINE_PORT:-5000}:5000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5000/api/health', timeout=5)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  worker:
+    <<: *env
+    image: drs-engine:local
+    command: ["python", "-m", "backend.worker.role_request_email_worker"]
+    environment:
+      FLASK_DEBUG: "false"
+    depends_on:
+      # Engine primenjuje migracije, pa worker čeka njega.
+      engine:
+        condition: service_healthy

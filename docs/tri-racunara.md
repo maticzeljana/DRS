@@ -1,5 +1,7 @@
 # Pokretanje na tri računara i Vercel
 
+> Gotovi compose i env fajlovi za svaki računar: [`deploy/README.md`](../deploy/README.md).
+
 Aplikacija se deli na tri računara u istoj mreži:
 
 | Računar | Šta radi | Port |

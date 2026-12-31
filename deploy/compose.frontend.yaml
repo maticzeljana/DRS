@@ -1,0 +1,21 @@
+# Računar A: Client (nginx).  Pokretanje (iz korena repozitorijuma):
+#   docker compose --env-file deploy/frontend.env -f deploy/compose.frontend.yaml up -d --build
+name: drs-frontend
+
+services:
+  client:
+    image: drs-client:local
+    build:
+      context: ../frontend
+    environment:
+      API_URL: ${API_URL:?Zadati API_URL u deploy/frontend.env}
+      SOCKET_URL: ${SOCKET_URL:-}
+    ports:
+      - "${CLIENT_PORT:-80}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
