@@ -39,7 +39,7 @@ Provere idu pre slanja slike, da neuspešan zahtev ne bi ostavio sliku bez zapis
 - **Rekord lokacije** je najteža riba; kod iste težine raniji datum.
 - Ulov vidi pojedinačno, menja i briše samo onaj ko ga je uneo.
 - Komentar briše samo njegov autor. Izmena komentara ne postoji.
-- Komentar na sopstvenoj lokaciji ne šalje imejl.
+- Autor lokacije koji ostavi komentar na svojoj lokaciji takođe dobija imejl obaveštenje.
 - Neuspeh imejla ne poništava komentar.
 
 Povezano: [obaveštenja pratiocima](follow-notifications.md), [imejl](../integrations.md#imejl).

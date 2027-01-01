@@ -92,6 +92,32 @@ def test_whitespace_comment_is_400_and_sends_no_email(client, auth, monkeypatch)
     create.assert_not_called()  # nema upisa, pa ni imejla autoru
 
 
+def test_author_comment_on_own_location_sends_email(monkeypatch):
+    location = {
+        "location_name": "Srebrno jezero",
+        "author_id": 7,
+        "author_email": "author@example.com",
+    }
+    monkeypatch.setattr(comment_service, "_location_with_author", lambda _: location)
+    monkeypatch.setattr(comment_service, "_with_author_name", lambda comment: setattr(comment, "author_name", "Autor Lokacije") or comment)
+    monkeypatch.setattr(comment_service.db.session, "add", MagicMock())
+    monkeypatch.setattr(comment_service.db.session, "commit", MagicMock())
+    send_email = MagicMock(return_value="job-1")
+    monkeypatch.setattr(comment_service, "send_email", send_email)
+
+    comment = comment_service.create(
+        user_id=7,
+        location_id=1,
+        data={"title": "Moja lokacija", "text": "Dodao sam novi komentar."},
+    )
+
+    assert comment.user_id == 7
+    send_email.assert_called_once()
+    assert send_email.call_args.kwargs["to"] == "author@example.com"
+    assert "Autor Lokacije" in send_email.call_args.kwargs["body"]
+    assert "Dodao sam novi komentar." in send_email.call_args.kwargs["body"]
+
+
 # --- datum ulova ------------------------------------------------------------
 
 def test_catch_date_allows_one_day_timezone_tolerance():

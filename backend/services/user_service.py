@@ -4,7 +4,12 @@ import math
 from sqlalchemy.exc import IntegrityError
 
 from backend.bootstrap.extensions import db
-from backend.domain import ConflictError, InvalidFieldError, TooManyRequestsError
+from backend.domain import (
+    ConflictError,
+    InvalidFieldError,
+    ServiceUnavailableError,
+    TooManyRequestsError,
+)
 from backend.infra.media import save_image
 from backend.infra.persistence.models import User
 from backend.infra.redis import RedisError, login_attempts, token_blocklist
@@ -61,12 +66,22 @@ def _blocked_error(seconds: int) -> TooManyRequestsError:
 
 
 def change_password(user: User, current_password: str, new_password: str, jti: str, expires_at: float) -> str:
-    remaining = login_attempts.blocked_seconds(user.email)
+    try:
+        remaining = login_attempts.blocked_seconds(user.email)
+    except RedisError as exc:
+        raise ServiceUnavailableError(
+            "Promena lozinke trenutno nije dostupna jer stanje prijava nije dostupno."
+        ) from exc
     if remaining:
         raise _blocked_error(remaining)
 
     if not verify_password(user.password_hash, current_password):
-        blocked_for = login_attempts.register_failure(user.email)
+        try:
+            blocked_for = login_attempts.register_failure(user.email)
+        except RedisError as exc:
+            raise ServiceUnavailableError(
+                "Promena lozinke trenutno nije dostupna jer stanje prijava nije dostupno."
+            ) from exc
         if blocked_for:
             raise _blocked_error(blocked_for)
         raise InvalidFieldError("current_password", "Trenutna lozinka nije ispravna.")
@@ -74,12 +89,20 @@ def change_password(user: User, current_password: str, new_password: str, jti: s
     if current_password == new_password:
         raise InvalidFieldError("new_password", "Nova lozinka mora biti različita od trenutne.")
 
-    user.password_hash = hash_password(new_password)
-    db.session.commit()
-    login_attempts.clear_failures(user.email)
-
     try:
         token_blocklist.revoke(jti, expires_at)
-    except RedisError:
-        log.warning("Redis nije dostupan: stari token nije stavljen na crnu listu", exc_info=True)
+    except RedisError as exc:
+        raise ServiceUnavailableError(
+            "Promena lozinke trenutno nije dostupna jer crna lista tokena nije dostupna."
+        ) from exc
+
+    user.password_hash = hash_password(new_password)
+    db.session.commit()
+    try:
+        login_attempts.clear_failures(user.email)
+    except RedisError as exc:
+        raise ServiceUnavailableError(
+            "Promena lozinke trenutno nije dostupna jer stanje prijava nije dostupno."
+        ) from exc
+
     return issue_access_token(user.id)

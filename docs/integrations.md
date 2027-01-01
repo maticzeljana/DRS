@@ -25,7 +25,7 @@ Podešava se jednom promenljivom `CLOUDINARY_URL=cloudinary://<API_KEY>:<API_SEC
 
 | Poruka | Primalac | Put | Ponovni pokušaj |
 |---|---|---|---|
-| Nov komentar | autor lokacije (ne za sopstveni komentar) | nov proces odmah | nema |
+| Nov komentar | autor lokacije, uključujući autorov sopstveni komentar | nov proces odmah | nema |
 | Zahtev odobren ili odbijen | podnosilac | outbox tabela i worker | do 5 pokušaja, razmaci 1, 2, 4 i 8 min |
 
 Slanje o ulozi radi samo ako je worker pokrenut: servis `worker` u Compose-u, `RUN_EMAIL_WORKER=true` uz `start.sh`, ili ručno `python -m backend.worker.role_request_email_worker`.

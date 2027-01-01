@@ -67,7 +67,12 @@ def _blocked_error(seconds: int) -> TooManyRequestsError:
 
 
 def login_user(email: str, password: str) -> tuple[User, str]:
-    remaining = login_attempts.blocked_seconds(email)
+    try:
+        remaining = login_attempts.blocked_seconds(email)
+    except RedisError as exc:
+        raise ServiceUnavailableError(
+            "Prijava trenutno nije dostupna jer stanje prijava nije dostupno."
+        ) from exc
     if remaining:
         raise _blocked_error(remaining)
 
@@ -79,12 +84,22 @@ def login_user(email: str, password: str) -> tuple[User, str]:
         valid = verify_password(user.password_hash, password)
 
     if not valid:
-        blocked_for = login_attempts.register_failure(email)
+        try:
+            blocked_for = login_attempts.register_failure(email)
+        except RedisError as exc:
+            raise ServiceUnavailableError(
+                "Prijava trenutno nije dostupna jer stanje prijava nije dostupno."
+            ) from exc
         if blocked_for:
             raise _blocked_error(blocked_for)
         raise AuthenticationError(INVALID_CREDENTIALS)
 
-    login_attempts.clear_failures(email)
+    try:
+        login_attempts.clear_failures(email)
+    except RedisError as exc:
+        raise ServiceUnavailableError(
+            "Prijava trenutno nije dostupna jer stanje prijava nije dostupno."
+        ) from exc
     return user, issue_access_token(user.id)
 
 

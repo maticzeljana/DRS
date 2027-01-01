@@ -5,7 +5,11 @@ from unittest.mock import MagicMock
 import pytest
 from flask_jwt_extended import decode_token
 
-from backend.domain import InvalidFieldError, TooManyRequestsError
+from backend.domain import (
+    InvalidFieldError,
+    ServiceUnavailableError,
+    TooManyRequestsError,
+)
 from backend.infra.persistence.models import User
 from backend.infra.redis import RedisError, token_blocklist
 from backend.infra.security.passwords import hash_password, verify_password
@@ -122,12 +126,13 @@ def test_new_password_must_differ_from_the_current_one(user, fake_redis):
     assert not fake_redis.exists("login_fail:ana@example.com")  # nije neuspela prijava
 
 
-def test_redis_outage_on_revoke_does_not_undo_the_change(user, monkeypatch):
+def test_redis_outage_on_revoke_stops_the_change(user, monkeypatch):
     def boom(jti, exp):
         raise RedisError("Redis ne radi")
 
     monkeypatch.setattr(token_blocklist, "revoke", boom)
-    token = change(user)
+    with pytest.raises(ServiceUnavailableError):
+        change(user)
 
-    assert verify_password(user.password_hash, NEW)
-    assert decode_token(token)["sub"] == "7"
+    assert verify_password(user.password_hash, OLD)
+    assert user_service.db.session.commit.call_count == 0

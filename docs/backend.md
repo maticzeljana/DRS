@@ -67,7 +67,7 @@ Svaka greška je JSON `{"error": "poruka"}`. Greške validacije dodaju `details`
 | 409 | sukob (zauzet imejl, zahtev već obrađen, brisanje sopstvenog naloga) |
 | 429 | privremena blokada; odgovor ima `retry_after` i zaglavlje `Retry-After` |
 | 502 | slanje slike na Cloudinary nije uspelo |
-| 503 | potrebna usluga trenutno nije dostupna (odjava bez Redis-a, PDF izveštaj) |
+| 503 | potrebna usluga trenutno nije dostupna (Redis auth-state, odjava, PDF izveštaj) |
 
 ## Autentifikacija i autorizacija
 
@@ -83,8 +83,8 @@ Svaka greška je JSON `{"error": "poruka"}`. Greške validacije dodaju `details`
 |---|---|
 | Keš rang lista i prognoze | preskače se, podaci se čitaju iz izvora |
 | Circuit breaker | propušta pozive |
-| Blokada prijave | ne primenjuje se |
-| Provera opozvanih tokena (REST) | preskače se, pa odjavljen token privremeno prolazi |
+| Blokada prijave | prijava vraća `503`, jer se stanje blokade ne može proveriti ili zapisati |
+| Provera opozvanih tokena (REST) | zahtev vraća `503`, jer se crna lista tokena ne može proveriti |
 | Provera opozvanih tokena (WebSocket) | konekcija se odbija |
 | Odjava | 503 |
 
