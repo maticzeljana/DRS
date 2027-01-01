@@ -79,36 +79,34 @@ def create(user_id: int, location_id: int, data: dict, image_url: str | None = N
     db.session.commit()
     _with_author_name(comment)
 
-    # Imejl autoru lokacije (ne šaljemo ako autor komentariše svoju lokaciju)
-    if location["author_id"] != user_id:
-        try:
-            job_id = send_email(
-                to=location["author_email"],
-                subject=(
-                    f"Novi komentar na lokaciji "
-                    f"„{location['location_name']}“"
-                ),
-                body=(
-                    f"Korisnik {comment.author_name} "
-                    f"je ostavio komentar "
-                    f"na vašoj lokaciji "
-                    f"„{location['location_name']}“.\n\n"
-                    f"{comment.title}\n{comment.text}"
-                ),
-            )
+    try:
+        job_id = send_email(
+            to=location["author_email"],
+            subject=(
+                f"Novi komentar na lokaciji "
+                f"„{location['location_name']}“"
+            ),
+            body=(
+                f"Korisnik {comment.author_name} "
+                f"je ostavio komentar "
+                f"na vašoj lokaciji "
+                f"„{location['location_name']}“.\n\n"
+                f"{comment.title}\n{comment.text}"
+            ),
+        )
 
-            logger.info(
-                "Email posao %s za komentar %s",
-                job_id,
-                comment.id,
-            )
+        logger.info(
+            "Email posao %s za komentar %s",
+            job_id,
+            comment.id,
+        )
 
-        except EmailSubmissionError:
-            logger.exception(
-                "Slanje imejla nije pokrenuto "
-                "za komentar %s",
-                comment.id,
-            )
+    except EmailSubmissionError:
+        logger.exception(
+            "Slanje imejla nije pokrenuto "
+            "za komentar %s",
+            comment.id,
+        )
 
     return comment
 

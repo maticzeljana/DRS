@@ -78,8 +78,11 @@ class BrokenRedis:
         raise redis.ConnectionError("Redis ne radi")
 
 
-def test_redis_outage_does_not_break_login(ctx, monkeypatch):
+def test_redis_outage_raises_for_auth_state(ctx, monkeypatch):
     monkeypatch.setattr(login_attempts, "get_redis", lambda: BrokenRedis())
-    assert login_attempts.blocked_seconds("ana@example.com") == 0
-    assert fail() == 0
-    login_attempts.clear_failures("ana@example.com")  # ne baca grešku
+    with pytest.raises(redis.RedisError):
+        login_attempts.blocked_seconds("ana@example.com")
+    with pytest.raises(redis.RedisError):
+        fail()
+    with pytest.raises(redis.RedisError):
+        login_attempts.clear_failures("ana@example.com")

@@ -28,7 +28,7 @@ def blocked_seconds(email: str) -> int:
         ttl = get_redis().ttl(_block_key(email))
     except RedisError:
         log.warning("Redis nije dostupan: provera blokade je preskočena", exc_info=True)
-        return 0
+        raise
     return ttl if ttl > 0 else 0
 
 
@@ -49,6 +49,7 @@ def register_failure(email: str) -> int:
             return block_for
     except RedisError:
         log.warning("Redis nije dostupan: neuspešna prijava nije zabeležena", exc_info=True)
+        raise
     return 0
 
 
@@ -57,3 +58,4 @@ def clear_failures(email: str) -> None:
         get_redis().delete(_fail_key(email))
     except RedisError:
         log.warning("Redis nije dostupan: brojač neuspeha nije obrisan", exc_info=True)
+        raise

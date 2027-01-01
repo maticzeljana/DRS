@@ -61,7 +61,7 @@ Vlasnica: Antonija. Koristi je weather panel (Nikolina) na stranici lokacije.
 
 Panel treba da prikaže `message` kada nije `null`, a dane kada je `available` tačno.
 
-## Ocena (formula koju je potvrdio profesor)
+## Ocena
 
 `ocena = 40% temperatura + 35% brzina vetra + 25% stabilnost pritiska`
 

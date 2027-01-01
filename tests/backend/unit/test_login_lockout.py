@@ -119,3 +119,30 @@ def test_logout_reports_503_when_redis_is_down(monkeypatch):
     monkeypatch.setattr(token_blocklist, "revoke", boom)
     with pytest.raises(ServiceUnavailableError):
         auth_service.logout("jti", 9999999999)
+
+
+def test_login_reports_503_when_block_check_redis_is_down(monkeypatch):
+    def boom(email):
+        raise RedisError("Redis ne radi")
+
+    monkeypatch.setattr(auth_service.login_attempts, "blocked_seconds", boom)
+    with pytest.raises(ServiceUnavailableError):
+        auth_service.login_user(EMAIL, "Lozinka123")
+
+
+def test_wrong_password_reports_503_when_failure_state_redis_is_down(monkeypatch):
+    def boom(email):
+        raise RedisError("Redis ne radi")
+
+    monkeypatch.setattr(auth_service.login_attempts, "register_failure", boom)
+    with pytest.raises(ServiceUnavailableError):
+        auth_service.login_user(EMAIL, "pogresna")
+
+
+def test_successful_login_reports_503_when_failure_counter_cannot_be_cleared(monkeypatch):
+    def boom(email):
+        raise RedisError("Redis ne radi")
+
+    monkeypatch.setattr(auth_service.login_attempts, "clear_failures", boom)
+    with pytest.raises(ServiceUnavailableError):
+        auth_service.login_user(EMAIL, "Lozinka123")

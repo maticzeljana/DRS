@@ -37,6 +37,12 @@ def test_check_fails_open_when_redis_is_down(monkeypatch):
     assert token_blocklist.is_revoked("abc-123") is False
 
 
+def test_check_raises_when_fail_close_is_requested(monkeypatch):
+    monkeypatch.setattr(token_blocklist, "get_redis", lambda: BrokenRedis())
+    with pytest.raises(redis.RedisError):
+        token_blocklist.is_revoked("abc-123", raise_on_error=True)
+
+
 def test_revoke_raises_when_redis_is_down(monkeypatch):
     # Odjava ne sme da prođe tiho, a da token ostane važeći.
     monkeypatch.setattr(token_blocklist, "get_redis", lambda: BrokenRedis())

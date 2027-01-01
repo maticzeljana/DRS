@@ -19,9 +19,14 @@ from functools import wraps
 from flask import g
 from flask_jwt_extended import get_current_user, verify_jwt_in_request
 from backend.bootstrap.extensions import db
-from backend.domain import AuthenticationError, PermissionDeniedError, UserRole
+from backend.domain import (
+    AuthenticationError,
+    PermissionDeniedError,
+    ServiceUnavailableError,
+    UserRole,
+)
 from backend.infra.persistence.models import User
-from backend.infra.redis import token_blocklist
+from backend.infra.redis import RedisError, token_blocklist
 
 def _load_user() -> User:
     verify_jwt_in_request()
@@ -94,7 +99,15 @@ def register_jwt_handlers(manager) -> None:
 
     @manager.token_in_blocklist_loader
     def token_is_revoked(_header, payload):
-        return token_blocklist.is_revoked(payload["jti"])
+        try:
+            return token_blocklist.is_revoked(
+                payload["jti"],
+                raise_on_error=True,
+            )
+        except RedisError as exc:
+            raise ServiceUnavailableError(
+                "Autentifikacija trenutno nije dostupna jer Redis nije dostupan."
+            ) from exc
 
     @manager.revoked_token_loader
     def revoked_token(_header, _payload):
