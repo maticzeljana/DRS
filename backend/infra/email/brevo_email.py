@@ -2,6 +2,8 @@ import os
 
 import requests
 
+from .redirect import delivery_address
+
 
 BREVO_API_URL = "https://api.brevo.com/v3/smtp/email"
 BREVO_TIMEOUT_SECONDS = 10
@@ -27,6 +29,11 @@ def send_brevo_email(
             "BREVO_API_KEY i BREVO_SENDER_EMAIL moraju biti podešeni."
         )
 
+
+    delivery = delivery_address(to)
+    if delivery != to:
+        subject = f"[za: {to}] {subject}"
+
     payload = {
         "sender": {
             "name": sender_name or "DRS Fishing",
@@ -34,7 +41,7 @@ def send_brevo_email(
         },
         "to": [
             {
-                "email": to,
+                "email": delivery,
             }
         ],
         "subject": subject,

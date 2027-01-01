@@ -6,6 +6,7 @@ import ssl
 from email.message import EmailMessage
 
 from backend.infra.email.brevo_email import send_brevo_email
+from backend.infra.email.redirect import delivery_address
 
 
 logger = logging.getLogger(__name__)
@@ -87,6 +88,10 @@ def _send_smtp_email(to: str, subject: str, body: str) -> None:
     message["Subject"] = subject
     message.set_content(body)
 
+  
+    delivery = delivery_address(to)
+    envelope = {} if delivery == to else {"to_addrs": [delivery]}
+
     if use_ssl:
         with smtplib.SMTP_SSL(
             host,
@@ -96,11 +101,11 @@ def _send_smtp_email(to: str, subject: str, body: str) -> None:
         ) as smtp:
             if username and password:
                 smtp.login(username, password)
-            smtp.send_message(message)
+            smtp.send_message(message, **envelope)
     else:
         with smtplib.SMTP(host, port, timeout=timeout) as smtp:
             if use_tls:
                 smtp.starttls(context=ssl.create_default_context())
             if username and password:
                 smtp.login(username, password)
-            smtp.send_message(message)
+            smtp.send_message(message, **envelope)
