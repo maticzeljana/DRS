@@ -36,6 +36,8 @@ flowchart TD
 - Blokada važi po imejlu, i za prijavu i za proveru trenutne lozinke. Broj pokušaja i trajanje: `LOGIN_MAX_ATTEMPTS`, `LOGIN_BLOCK_MINUTES`.
 - Promena lozinke opoziva trenutni token i vraća nov. Nova lozinka mora da se razlikuje od stare.
 - Pogrešna trenutna lozinka daje `400`, ne `401`, da klijent ne bi odjavio korisnika.
+- Ako Redis auth-state nije dostupan, prijava i promena lozinke vraćaju `503`. Neuspešna prijava se ne nastavlja bez proverene blokade, a stari token se ne menja bez uspešno zapisane crne liste.
+- REST JWT zahtev pri nedostupnoj crnoj listi tokena vraća `503`, umesto da odjavljen token prođe.
 
 ## Ograničenja
 

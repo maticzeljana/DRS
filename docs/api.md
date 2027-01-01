@@ -22,15 +22,17 @@ Osnovna adresa: `http://<engine>:5000/api`. Osim `/health`, `/auth/register` i `
 |---|---|---|
 | `GET /health` | | `200 {"status":"ok"}` |
 | `POST /auth/register` | `first_name, last_name, email, password, birth_date, gender, country, street, street_number` | `201` User; `409` zauzet imejl |
-| `POST /auth/login` | `email, password` | `200 {access_token, token_type, user}`; `401`; `429` |
+| `POST /auth/login` | `email, password` | `200 {access_token, token_type, user}`; `401`; `429`; `503` |
 | `POST /auth/logout` | | `200 {message}`; `503` |
 | `GET /users/me` | | User |
 | `PUT /users/me` | sva polja profila kao pri registraciji, bez lozinke | User; `409` |
 | `PUT /users/me/image` | multipart, polje `image` | User |
 | `DELETE /users/me/image` | | User |
-| `PUT /users/me/password` | `current_password, new_password` | `200 {message, access_token, token_type}`; `400`; `429` |
+| `PUT /users/me/password` | `current_password, new_password` | `200 {message, access_token, token_type}`; `400`; `429`; `503` |
 
 Nepoznato polje u telu registracije, prijave, profila i lozinke daje `400`.
+
+Ako Redis auth-state nije dostupan, prijava, promena lozinke i REST zahtev sa JWT-om mogu vratiti `503`. Zaštićeni REST zahtev ne prolazi bez uspešne provere crne liste tokena.
 
 ```bash
 curl -X POST http://localhost:5000/api/auth/login \
