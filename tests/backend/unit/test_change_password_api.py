@@ -155,14 +155,14 @@ def test_an_already_logged_out_token_cannot_change_the_password(client, app, tab
     assert verify_password(table[7].password_hash, OLD)
 
 
-def test_change_still_succeeds_if_redis_is_down_for_the_blocklist(client, app, table, monkeypatch):
+def test_change_returns_503_if_redis_is_down_for_the_blocklist(client, app, table, monkeypatch):
     def boom(jti, exp):
         raise RedisError("Redis ne radi")
 
     monkeypatch.setattr(token_blocklist, "revoke", boom)
     res = put(client, token(app))
-    assert res.status_code == 200
-    assert verify_password(table[7].password_hash, NEW)
+    assert res.status_code == 503
+    assert verify_password(table[7].password_hash, OLD)
 
 
 def test_other_sessions_of_the_same_user_stay_valid_until_they_expire(client, app, table):
