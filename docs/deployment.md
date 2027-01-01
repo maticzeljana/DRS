@@ -52,6 +52,24 @@ python -m scripts.smoke.system --api http://192.168.1.20:5000 --client http://19
 
 Za probu na jednom računaru pokrenuti sva tri fajla i upisati IPv4 adresu tog računara (ne `localhost`, jer je to u kontejneru sam kontejner).
 
+## Stvarno deployovan live projekat
+
+Deployment je urađen:
+
+- Angular klijent: <https://drs-ruddy.vercel.app/auth/login?returnUrl=%2Flocations>
+- Render Engine: <https://drs-7ydg.onrender.com>
+
+Javni `https://drs-ruddy.vercel.app/config.json` vraća:
+
+```json
+{
+  "apiUrl": "https://drs-7ydg.onrender.com/api",
+  "socketUrl": "https://drs-7ydg.onrender.com"
+}
+```
+
+To potvrđuje da Vercel klijent REST zahteve šalje na Render Engine, a Socket.IO konekciju otvara prema istom Render serveru.
+
 ## Kako klijent zna gde je Engine
 
 Klijent pri pokretanju čita `/config.json`:
