@@ -1,4 +1,4 @@
-"""Ocena uslova za ribolov 0–100 za svaki dan (formula koju je potvrdio profesor).
+"""Ocena uslova za ribolov 0–100 za svaki dan.
 
     ocena = 40% temperatura + 35% brzina vetra + 25% stabilnost pritiska
 
