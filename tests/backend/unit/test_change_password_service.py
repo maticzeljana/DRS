@@ -136,3 +136,17 @@ def test_redis_outage_on_revoke_stops_the_change(user, monkeypatch):
 
     assert verify_password(user.password_hash, OLD)
     assert user_service.db.session.commit.call_count == 0
+
+
+def test_redis_outage_on_counter_reset_leaves_password_and_token(user, monkeypatch, fake_redis):
+    def boom(email):
+        raise RedisError("Redis ne radi")
+
+    monkeypatch.setattr(user_service.login_attempts, "clear_failures", boom)
+    with pytest.raises(ServiceUnavailableError):
+        change(user)
+
+    assert verify_password(user.password_hash, OLD)
+    user_service.db.session.commit.assert_not_called()
+    assert not token_blocklist.is_revoked(JTI)
+

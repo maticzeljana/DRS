@@ -11,7 +11,8 @@ def ctx(app):
 
 
 def fail(email="ana@example.com"):
-    return login_attempts.register_failure(email)
+    attempt = login_attempts.start_attempt(email)
+    return attempt.blocked_for or login_attempts.register_failure(email, attempt.number)
 
 
 def test_first_two_failures_do_not_block(ctx, fake_redis):

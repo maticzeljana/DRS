@@ -88,6 +88,8 @@ Svaka greška je JSON `{"error": "poruka"}`. Greške validacije dodaju `details`
 | Provera opozvanih tokena (WebSocket) | konekcija se odbija |
 | Odjava | 503 |
 
+Pošto svaki prijavljeni zahtev proverava crnu listu tokena, bez Redis-a ti zahtevi dobijaju `503` pre nego što stignu do keša. Rezervni put keša i breaker-a zato ne čini aplikaciju upotrebljivom za prijavljene korisnike; to je svesna odluka u korist bezbednosti.
+
 ## Logovanje
 
 Koristi se standardni `logging`. Neuspeh imejla, prognoze ili Redis-a beleži se u log, bez prekida korisničke akcije.
