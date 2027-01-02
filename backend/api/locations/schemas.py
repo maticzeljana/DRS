@@ -5,8 +5,38 @@ from backend.domain import Difficulty
 ALLOWED_TAGS = ["noćni ribolov", "besplatno", "pogodno za decu", "potrebna dozvola"]
 
 
+REQUIRED = "Polje je obavezno."
+INVALID = "Neispravna vrednost."
+
+
+def _messages(invalid: str = INVALID) -> dict:
+    return {"required": REQUIRED, "null": REQUIRED, "invalid": invalid}
+
+
+def _length(min_length: int, max_length: int) -> validate.Length:
+    return validate.Length(
+        min=min_length,
+        max=max_length,
+        error=f"Dozvoljeno je {min_length} do {max_length} karaktera.",
+    )
+
+
 def _text(max_length: int, min_length: int = 1) -> fields.String:
-    return fields.String(required=True, validate=validate.Length(min=min_length, max=max_length))
+    return fields.String(
+        required=True,
+        error_messages=_messages(),
+        validate=_length(min_length, max_length),
+    )
+
+
+def _coordinate(limit: int) -> fields.Float:
+    return fields.Float(
+        required=True,
+        error_messages={**_messages("Mora biti broj."), "special": "Mora biti broj."},
+        validate=validate.Range(
+            min=-limit, max=limit, error=f"Dozvoljene vrednosti: od -{limit} do {limit}."
+        ),
+    )
 
 
 class LocationInSchema(Schema):
@@ -16,27 +46,38 @@ class LocationInSchema(Schema):
         unknown = EXCLUDE
 
     name = _text(150, min_length=2)
-    latitude = fields.Float(required=True, validate=validate.Range(min=-90, max=90))
-    longitude = fields.Float(required=True, validate=validate.Range(min=-180, max=180))
+    latitude = _coordinate(90)
+    longitude = _coordinate(180)
     water_type = _text(30, min_length=2)
     target_fish = fields.List(
-        fields.String(validate=validate.Length(min=2, max=80)),
+        fields.String(error_messages=_messages(), validate=_length(2, 80)),
         required=True,
-        validate=validate.Length(min=1, max=20),
+        error_messages=_messages(),
+        validate=validate.Length(min=1, max=20, error="Navedite od 1 do 20 vrsta ribe."),
     )
     season = _text(50)
     time_of_day = _text(50)
     duration = _text(50)
     difficulty = fields.String(
-        required=True, validate=validate.OneOf([d.value for d in Difficulty])
+        required=True,
+        error_messages=_messages(),
+        validate=validate.OneOf([d.value for d in Difficulty], error=INVALID),
     )
     anglers_count = fields.Integer(
-        required=True, strict=True, validate=validate.Range(min=1, max=100)
+        required=True,
+        strict=True,
+        error_messages=_messages("Mora biti ceo broj."),
+        validate=validate.Range(min=1, max=100, error="Dozvoljene vrednosti: od 1 do 100."),
     )
     equipment = _text(2000)
     technique = _text(2000)
     tags = fields.List(
-        fields.String(validate=validate.OneOf(ALLOWED_TAGS)), load_default=list
+        fields.String(
+            error_messages=_messages(),
+            validate=validate.OneOf(ALLOWED_TAGS, error="Nepoznata oznaka."),
+        ),
+        load_default=list,
+        error_messages=_messages(),
     )
 
     @pre_load
@@ -55,7 +96,13 @@ class LocationInSchema(Schema):
             raise ValidationError(errors)
 
         # Razmaci na početku i kraju se uklanjaju pre provere dužine.
-        return {k: v.strip() if isinstance(v, str) else v for k, v in data.items()}
+        data = {k: v.strip() if isinstance(v, str) else v for k, v in data.items()}
+        # Isto i za stavke liste, da vrsta ribe od samih razmaka ne prođe.
+        if isinstance(data.get("target_fish"), list):
+            data["target_fish"] = [
+                v.strip() if isinstance(v, str) else v for v in data["target_fish"]
+            ]
+        return data
 
 
 class LocationOutSchema(Schema):
@@ -92,7 +139,12 @@ class RatingInSchema(Schema):
     class Meta:
         unknown = EXCLUDE
 
-    value = fields.Integer(required=True, strict=True, validate=validate.Range(min=1, max=5))
+    value = fields.Integer(
+        required=True,
+        strict=True,
+        error_messages=_messages("Mora biti ceo broj."),
+        validate=validate.Range(min=1, max=5, error="Ocena mora biti od 1 do 5."),
+    )
 
 
 location_in = LocationInSchema()

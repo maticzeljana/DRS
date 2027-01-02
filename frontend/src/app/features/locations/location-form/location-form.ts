@@ -13,6 +13,7 @@ import {
 import { LocationService } from '../location.service';
 import { apiErrorMessage } from '../location-utils';
 import { fishList, imageProblem, integer, parseFish } from '../location-validators';
+import { trimmedLength } from '../../../shared/text-validation';
 
 
 @Component({
@@ -44,21 +45,21 @@ export class LocationForm implements OnInit {
   private imageFile: File | null = null;
 
   protected readonly form = this.fb.nonNullable.group({
-    name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(150)]],
+    name: ['', [Validators.required, trimmedLength(2, 150)]],
     latitude: [null as number | null, [Validators.required, Validators.min(-90), Validators.max(90)]],
     longitude: [null as number | null, [Validators.required, Validators.min(-180), Validators.max(180)]],
-    water_type: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(30)]],
+    water_type: ['', [Validators.required, trimmedLength(2, 30)]],
     target_fish_text: ['', [fishList]],
-    season: ['', [Validators.required, Validators.maxLength(50)]],
-    time_of_day: ['', [Validators.required, Validators.maxLength(50)]],
-    duration: ['', [Validators.required, Validators.maxLength(50)]],
+    season: ['', [Validators.required, trimmedLength(1, 50)]],
+    time_of_day: ['', [Validators.required, trimmedLength(1, 50)]],
+    duration: ['', [Validators.required, trimmedLength(1, 50)]],
     difficulty: ['beginner' as Difficulty, [Validators.required]],
     anglers_count: [
       null as number | null,
       [Validators.required, Validators.min(1), Validators.max(100), integer],
     ],
-    equipment: ['', [Validators.required, Validators.maxLength(2000)]],
-    technique: ['', [Validators.required, Validators.maxLength(2000)]],
+    equipment: ['', [Validators.required, trimmedLength(1, 2000)]],
+    technique: ['', [Validators.required, trimmedLength(1, 2000)]],
     tags: [[] as string[]],
   });
 

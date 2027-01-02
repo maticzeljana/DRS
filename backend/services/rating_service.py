@@ -7,10 +7,12 @@ from backend.infra.persistence.models import Location
 from backend.infra.persistence.models.favorite import Favorite
 from backend.infra.persistence.models.rating import Rating
 from backend.services.author_ranking_service import invalidate_rankings
+from backend.services.ids import is_db_id
 
 
 def _get_location(location_id: int) -> Location:
-    location = db.session.get(Location, location_id)
+   
+    location = db.session.get(Location, location_id) if is_db_id(location_id) else None
     if location is None:
         raise NotFoundError("Lokacija ne postoji.")
     return location
