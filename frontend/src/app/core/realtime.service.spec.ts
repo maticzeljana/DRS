@@ -5,12 +5,14 @@ import { environment } from '../../environments/environment';
 import { AuthService } from './auth.service';
 import { CatchNotification } from './notifications/catch-notification.model';
 import { REALTIME_SOCKET, RealtimeService } from './realtime.service';
+import { of } from 'rxjs';
 
 describe('RealtimeService', () => {
   let service: RealtimeService;
   let socket: jasmine.SpyObj<any>;
   let openSocket: jasmine.Spy;
   let token: jasmine.Spy;
+  let refreshUser: jasmine.Spy;
 
   const currentUser = signal<{ id: number } | null>(null);
 
@@ -45,6 +47,9 @@ describe('RealtimeService', () => {
     currentUser.set({ id: 1 });
 
     token = jasmine.createSpy('token').and.returnValue('test-jwt');
+    refreshUser = jasmine.createSpy('refreshUser').and.returnValue(
+      of({ id: 1, role: 'author' })
+    );
 
     socket = jasmine.createSpyObj('socket', [
       'on',
@@ -63,6 +68,7 @@ describe('RealtimeService', () => {
           useValue: {
             currentUser,
             token,
+            refreshUser,
           },
         },
         {
@@ -162,6 +168,7 @@ describe('RealtimeService', () => {
       'connect_error',
       'new_catch',
       'role_request:new',
+      'role_request:decided',
     ]) {
       expect(socket.on).toHaveBeenCalledWith(
         event,
@@ -308,6 +315,7 @@ describe('RealtimeService', () => {
       'connect_error',
       'new_catch',
       'role_request:new',
+      'role_request:decided',
     ]) {
       expect(socket.off).toHaveBeenCalledWith(
         event,
@@ -370,4 +378,41 @@ describe('RealtimeService', () => {
       expect(listener).not.toHaveBeenCalled();
     });
   }
+    it('should refresh the current user when a role request is decided', () => {
+    initialize();
+
+    receive('role_request:decided', { id: 42 });
+
+    expect(refreshUser).toHaveBeenCalledTimes(1);
+  });
+
+  it('should refresh the current user for each role request decision', () => {
+    initialize();
+
+    receive('role_request:decided', { id: 42 });
+    receive('role_request:decided', { id: 43 });
+
+    expect(refreshUser).toHaveBeenCalledTimes(2);
+  });
+
+  it('should not refresh the current user for new role requests', () => {
+    initialize();
+
+    receive('role_request:new', { id: 42 });
+
+    expect(refreshUser).not.toHaveBeenCalled();
+  });
+
+  it('should not publish an admin notification for a role request decision', () => {
+    initialize();
+
+    const listener = jasmine.createSpy('listener');
+
+    service.newRoleRequest$.subscribe(listener);
+
+    receive('role_request:decided', { id: 42 });
+
+    expect(listener).not.toHaveBeenCalled();
+    expect(refreshUser).toHaveBeenCalledTimes(1);
+  });
 });

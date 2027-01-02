@@ -1117,3 +1117,171 @@ def test_deleted_user_token_rejected_on_jwt_routes(
 
     assert response.status_code == 401
     assert "ne postoji" in response.get_json()["error"]
+
+@pytest.mark.parametrize("action", ["approve", "reject"])
+def test_role_decision_notifies_only_request_owner(
+    client,
+    app,
+    monkeypatch,
+    action,
+):
+    from backend.api import websocket
+    from backend.bootstrap.extensions import socketio
+
+    socketio.init_app(app, async_mode="threading")
+    websocket.register_socket_handlers()
+
+    monkeypatch.setattr(
+        websocket,
+        "is_token_blacklisted",
+        lambda jti: False,
+    )
+
+    request_id = create_pending_request(client, app)
+
+    def connect(user_id):
+        token = headers(app, user_id)["Authorization"].split()[1]
+        return socketio.test_client(
+            app,
+            auth={"token": token},
+        )
+
+    angler = connect(1)
+    author = connect(2)
+    admin = connect(3)
+
+    try:
+        assert angler.is_connected()
+        assert author.is_connected()
+        assert admin.is_connected()
+
+        response = client.post(
+            f"{ADMIN_URL}/{request_id}/{action}",
+            headers=headers(app, 3),
+            json={"reject_reason": "Test reason"},
+        )
+
+        assert response.status_code == 200
+
+        events = angler.get_received()
+
+        assert len(events) == 1
+        assert events[0]["name"] == "role_request:decided"
+        assert events[0]["args"] == [{"id": request_id}]
+
+        assert author.get_received() == []
+        assert admin.get_received() == []
+
+    finally:
+        for connection in (angler, author, admin):
+            if connection.is_connected():
+                connection.disconnect()
+
+
+@pytest.mark.parametrize(
+    "action, expected_status, expected_role",
+    [
+        ("approve", "approved", "author"),
+        ("reject", "rejected", "angler"),
+    ],
+)
+def test_role_decision_socket_failure_keeps_committed_decision(
+    client,
+    app,
+    monkeypatch,
+    action,
+    expected_status,
+    expected_role,
+):
+    request_id = create_pending_request(client, app)
+
+    notify = MagicMock(
+        side_effect=RuntimeError("Socket unavailable"),
+    )
+
+    monkeypatch.setattr(
+        role_request_service,
+        "emit_to_user",
+        notify,
+    )
+
+    response = client.post(
+        f"{ADMIN_URL}/{request_id}/{action}",
+        headers=headers(app, 3),
+        json={"reject_reason": "Test reason"},
+    )
+
+    assert response.status_code == 200
+    assert response.get_json()["status"] == expected_status
+
+    notify.assert_called_once_with(
+        1,
+        "role_request:decided",
+        {"id": request_id},
+    )
+
+    with app.app_context():
+        request = db.session.get(RoleRequest, request_id)
+        user = db.session.get(User, 1)
+
+        assert request.status == expected_status
+        assert user.role == expected_role
+
+        notification = RoleRequestEmail.query.filter_by(
+            role_request_id=request_id,
+        ).one()
+
+        assert notification.status == "pending"
+
+
+@pytest.mark.parametrize("action", ["approve", "reject"])
+def test_role_decision_does_not_notify_when_commit_fails(
+    client,
+    app,
+    monkeypatch,
+    action,
+):
+    request_id = create_pending_request(client, app)
+
+    notify = MagicMock()
+
+    monkeypatch.setattr(
+        role_request_service,
+        "emit_to_user",
+        notify,
+    )
+
+    with app.app_context():
+        with monkeypatch.context() as patch:
+            patch.setattr(
+                db.session,
+                "commit",
+                MagicMock(
+                    side_effect=RuntimeError("Database failure"),
+                ),
+            )
+
+            with pytest.raises(RuntimeError, match="Database failure"):
+                if action == "approve":
+                    role_request_service.approve_request(
+                        3,
+                        request_id,
+                    )
+                else:
+                    role_request_service.reject_request(
+                        3,
+                        request_id,
+                        "Test reason",
+                    )
+
+        notify.assert_not_called()
+
+        request = db.session.get(RoleRequest, request_id)
+        user = db.session.get(User, 1)
+
+        assert request.status == "pending"
+        assert user.role == "angler"
+
+        assert RoleRequestEmail.query.filter_by(
+            role_request_id=request_id,
+        ).count() == 0
