@@ -38,5 +38,6 @@
 @media (max-width: 480px) {
   .follow-section button {
     width: 100%;
+    box-sizing: border-box;
   }
 }
