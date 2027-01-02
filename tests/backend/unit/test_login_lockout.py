@@ -1,7 +1,10 @@
 """Blokada prijave posle tri neuspeha i odjava, na nivou servisa (bez HTTP-a i baze)."""
+import threading
+import time
 from datetime import date
 
 import pytest
+from flask import current_app
 from flask_jwt_extended import decode_token
 
 from backend.domain import AuthenticationError, ServiceUnavailableError, TooManyRequestsError
@@ -125,16 +128,17 @@ def test_login_reports_503_when_block_check_redis_is_down(monkeypatch):
     def boom(email):
         raise RedisError("Redis ne radi")
 
-    monkeypatch.setattr(auth_service.login_attempts, "blocked_seconds", boom)
+    monkeypatch.setattr(auth_service.login_attempts, "start_attempt", boom)
     with pytest.raises(ServiceUnavailableError):
         auth_service.login_user(EMAIL, "Lozinka123")
 
 
 def test_wrong_password_reports_503_when_failure_state_redis_is_down(monkeypatch):
-    def boom(email):
+    def boom(email, number):
         raise RedisError("Redis ne radi")
 
     monkeypatch.setattr(auth_service.login_attempts, "register_failure", boom)
+    monkeypatch.setitem(current_app.config, "LOGIN_MAX_ATTEMPTS", 1)
     with pytest.raises(ServiceUnavailableError):
         auth_service.login_user(EMAIL, "pogresna")
 
@@ -146,3 +150,34 @@ def test_successful_login_reports_503_when_failure_counter_cannot_be_cleared(mon
     monkeypatch.setattr(auth_service.login_attempts, "clear_failures", boom)
     with pytest.raises(ServiceUnavailableError):
         auth_service.login_user(EMAIL, "Lozinka123")
+
+
+def test_parallel_attempts_cannot_check_more_than_three_passwords(app, monkeypatch):
+    checked = []
+
+    def slow_verify(password_hash, password):
+        checked.append(password)
+        time.sleep(0.2)  # svi ostali stižu dok prva provera još traje
+        return False
+
+    monkeypatch.setattr(auth_service, "verify_password", slow_verify)
+    start = threading.Barrier(30)
+    results = []
+
+    def run():
+        with app.app_context():
+            start.wait()
+            try:
+                wrong()
+            except (AuthenticationError, TooManyRequestsError) as exc:
+                results.append(type(exc))
+
+    threads = [threading.Thread(target=run) for _ in range(30)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+    assert len(checked) == 3
+    assert results.count(AuthenticationError) == 2
+    assert results.count(TooManyRequestsError) == 28
