@@ -67,17 +67,17 @@ def _blocked_error(seconds: int) -> TooManyRequestsError:
 
 def change_password(user: User, current_password: str, new_password: str, jti: str, expires_at: float) -> str:
     try:
-        remaining = login_attempts.blocked_seconds(user.email)
+        attempt = login_attempts.start_attempt(user.email)
     except RedisError as exc:
         raise ServiceUnavailableError(
             "Promena lozinke trenutno nije dostupna jer stanje prijava nije dostupno."
         ) from exc
-    if remaining:
-        raise _blocked_error(remaining)
+    if attempt.blocked_for:
+        raise _blocked_error(attempt.blocked_for)
 
     if not verify_password(user.password_hash, current_password):
         try:
-            blocked_for = login_attempts.register_failure(user.email)
+            blocked_for = login_attempts.register_failure(user.email, attempt.number)
         except RedisError as exc:
             raise ServiceUnavailableError(
                 "Promena lozinke trenutno nije dostupna jer stanje prijava nije dostupno."
@@ -85,6 +85,13 @@ def change_password(user: User, current_password: str, new_password: str, jti: s
         if blocked_for:
             raise _blocked_error(blocked_for)
         raise InvalidFieldError("current_password", "Trenutna lozinka nije ispravna.")
+
+    try:
+        login_attempts.clear_failures(user.email)
+    except RedisError as exc:
+        raise ServiceUnavailableError(
+            "Promena lozinke trenutno nije dostupna jer stanje prijava nije dostupno."
+        ) from exc
 
     if current_password == new_password:
         raise InvalidFieldError("new_password", "Nova lozinka mora biti različita od trenutne.")
@@ -98,11 +105,4 @@ def change_password(user: User, current_password: str, new_password: str, jti: s
 
     user.password_hash = hash_password(new_password)
     db.session.commit()
-    try:
-        login_attempts.clear_failures(user.email)
-    except RedisError as exc:
-        raise ServiceUnavailableError(
-            "Promena lozinke trenutno nije dostupna jer stanje prijava nije dostupno."
-        ) from exc
-
     return issue_access_token(user.id)
