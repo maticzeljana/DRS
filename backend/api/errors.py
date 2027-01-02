@@ -25,6 +25,7 @@ HTTP_MESSAGES = {
     400: "Neispravan zahtev.",
     404: "Resurs nije pronađen.",
     405: "Metoda nije dozvoljena za ovu rutu.",
+    413: "Zahtev je prevelik. Slika može imati najviše 5 MB.",
     415: "Neispravan tip sadržaja, očekuje se JSON.",
     500: "Greška na serveru. Pokušajte ponovo kasnije.",
 }
