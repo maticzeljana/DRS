@@ -10,7 +10,7 @@ from redis.exceptions import RedisError
 from backend.bootstrap.extensions import socketio
 from backend.domain import UserRole
 from backend.infra.persistence.models import User
-from backend.infra.websocket.service import ADMINS_ROOM, user_room
+from backend.infra.websocket.service import ADMINS_ROOM, token_room, user_room
 
 
 def handle_connect(auth=None):
@@ -33,6 +33,10 @@ def handle_connect(auth=None):
         return False
 
     from backend.api import websocket as websocket_api
+
+    # Registrujemo konekciju u sobi tokena pre provere opoziva
+    # kako odjava tokom povezivanja ne bi propustila ovu konekciju.
+    join_room(token_room(jti))
 
     try:
         if websocket_api.is_token_blacklisted(jti):

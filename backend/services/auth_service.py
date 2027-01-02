@@ -16,6 +16,7 @@ from backend.infra.redis import RedisError
 from backend.infra.redis import login_attempts, token_blocklist
 from backend.infra.security.passwords import hash_password, verify_password
 from backend.infra.security.tokens import issue_access_token
+from backend.infra.websocket.service import disconnect_token
 
 EMAIL_TAKEN = "Korisnik sa ovim imejlom već postoji."
 INVALID_CREDENTIALS = "Pogrešan imejl ili lozinka."
@@ -110,3 +111,5 @@ def logout(jti: str, expires_at: float) -> None:
         raise ServiceUnavailableError(
             "Odjava na serveru trenutno nije uspela. Token će važiti do isteka."
         )
+
+    disconnect_token(jti)
