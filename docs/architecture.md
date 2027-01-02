@@ -84,7 +84,7 @@ Zahtev profesora je upotreba `multiprocessing`. Svuda se koristi režim `spawn`,
 | Keš sa verzijama | poništavanje je jedan `INCR`, bez traženja i brisanja ključeva |
 | Sopstveni keš, circuit breaker i formula ocene | zahtev predmeta |
 | Adresa API-ja se čita iz `config.json` pri pokretanju | ista slika ili build radi na bilo kom računaru |
-| Aplikacija radi i kada usluge zakažu | pad prognoze ne ruši stranicu lokacije; bez Redis-a se čita iz baze |
+| Aplikacija radi i kada usluge zakažu | pad prognoze ne ruši stranicu lokacije. Bez Redis-a prijava i prijavljeni zahtevi vraćaju `503`, jer se blokada i crna lista tokena ne mogu proveriti |
 | Jedan Gunicorn worker sa nitima | Socket.IO sobe se drže u memoriji procesa, nema reda poruka između više procesa |
 
 Posledica poslednje odluke: Engine se ne može horizontalno skalirati bez dodavanja message queue-a za Socket.IO.
