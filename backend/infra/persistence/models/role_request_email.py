@@ -15,6 +15,11 @@ class RoleRequestEmail(db.Model):
             "attempts >= 0",
             name="ck_role_request_emails_attempts",
         ),
+        db.CheckConstraint(
+            "(role_request_id IS NOT NULL AND comment_id IS NULL) "
+            "OR (role_request_id IS NULL AND comment_id IS NOT NULL)",
+            name="ck_role_request_emails_single_source",
+        ),
         db.Index(
             "ix_role_request_emails_status_next_attempt",
             "status",
@@ -30,7 +35,17 @@ class RoleRequestEmail(db.Model):
             "role_requests.id",
             ondelete="CASCADE",
         ),
-        nullable=False,
+        nullable=True,
+        unique=True,
+    )
+
+    comment_id = db.Column(
+        db.Integer,
+        db.ForeignKey(
+            "comments.id",
+            ondelete="CASCADE",
+        ),
+        nullable=True,
         unique=True,
     )
 
@@ -87,5 +102,6 @@ class RoleRequestEmail(db.Model):
         return (
             f"<RoleRequestEmail {self.id} "
             f"request={self.role_request_id} "
+            f"comment={self.comment_id} "
             f"status={self.status}>"
         )

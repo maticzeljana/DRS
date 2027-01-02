@@ -24,7 +24,7 @@ from sqlalchemy.exc import IntegrityError
 from backend.infra.persistence.models.role_request_email import (
     RoleRequestEmail,
 )
-from backend.infra.websocket import emit_to_admins
+from backend.infra.websocket import emit_to_admins, emit_to_user
 from backend.services.ids import is_db_id
 from backend.bootstrap.extensions import db
 
@@ -206,6 +206,23 @@ def _lock_request_for_decision(
 
     return role_request, user
 
+def _notify_role_request_decision(
+    user_id: int,
+    request_id: int,
+) -> None:
+    try:
+        emit_to_user(
+            user_id,
+            "role_request:decided",
+            {"id": request_id},
+        )
+    except Exception:
+        logger.exception(
+            "Failed to notify user %s of role request decision",
+            user_id,
+        )
+
+
 
 def approve_request(
     admin_id: int,
@@ -243,11 +260,14 @@ def approve_request(
                 "DRS tim"
             ),
         )
+        user_id = user.id
         db.session.commit()
 
     except Exception:
         db.session.rollback()
         raise
+
+    _notify_role_request_decision(user_id, request_id)
 
     return role_request
 
@@ -295,11 +315,14 @@ def reject_request(
             ),
         )
 
+        user_id = user.id
         db.session.commit()
 
     except Exception:
         db.session.rollback()
         raise
+
+    _notify_role_request_decision(user_id, request_id)
 
     return role_request
 

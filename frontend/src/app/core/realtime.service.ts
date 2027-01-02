@@ -80,12 +80,16 @@ export class RealtimeService {
       const onNewRoleRequest = () => {
         this.roleRequestSubject.next();
       };
+      const onRoleRequestDecided = () => {
+        this.auth.refreshUser().subscribe();
+      };
 
       socket.on('connect', onConnect);
       socket.on('disconnect', onDisconnect);
       socket.on('connect_error', onConnectError);
       socket.on('new_catch', onNewCatch);
       socket.on('role_request:new', onNewRoleRequest);
+      socket.on('role_request:decided', onRoleRequestDecided);
 
       onCleanup(() => {
         socket.off('connect', onConnect);
@@ -93,6 +97,7 @@ export class RealtimeService {
         socket.off('connect_error', onConnectError);
         socket.off('new_catch', onNewCatch);
         socket.off('role_request:new', onNewRoleRequest);
+        socket.off('role_request:decided', onRoleRequestDecided);
 
         socket.disconnect();
 

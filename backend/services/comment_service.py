@@ -2,17 +2,13 @@
 from sqlalchemy import text as sql
 
 from backend.bootstrap.extensions import db
-from backend.infra.email.service import (
-    EmailSubmissionError,
-    send_email,
+from backend.infra.persistence.models.role_request_email import (
+    RoleRequestEmail,
 )
 from backend.infra.persistence.models import User
 from backend.infra.persistence.models.comment import Comment
 from backend.services.ids import is_db_id
 
-import logging
-
-logger = logging.getLogger(__name__)
 
 class CommentNotFound(Exception):
     pass
@@ -69,44 +65,65 @@ def list_for_location(location_id: int) -> list[Comment]:
     return comments
 
 
-def create(user_id: int, location_id: int, data: dict, image_url: str | None = None) -> Comment:
+def _queue_comment_email(
+    comment: Comment,
+    location,
+) -> None:
+    """Sačuvaj obaveštenje o komentaru u email outbox tabeli."""
+
+    subject = (
+        f"Novi komentar na lokaciji "
+        f"„{location['location_name']}“"
+    )
+
+    notification = RoleRequestEmail(
+        comment_id=comment.id,
+        role_request_id=None,
+        recipient=location["author_email"],
+        subject=subject[:255],
+        body=(
+            f"Korisnik {comment.author_name} "
+            f"je ostavio komentar "
+            f"na vašoj lokaciji "
+            f"„{location['location_name']}“.\n\n"
+            f"{comment.title}\n{comment.text}"
+        ),
+    )
+
+    db.session.add(notification)
+
+
+def create(
+    user_id: int,
+    location_id: int,
+    data: dict,
+    image_url: str | None = None,
+) -> Comment:
     location = _location_with_author(location_id)
+
     if location is None:
         raise LocationNotFound()
 
-    comment = Comment(user_id=user_id, location_id=location_id, image_url=image_url, **data)
-    db.session.add(comment)
-    db.session.commit()
-    _with_author_name(comment)
-
     try:
-        job_id = send_email(
-            to=location["author_email"],
-            subject=(
-                f"Novi komentar na lokaciji "
-                f"„{location['location_name']}“"
-            ),
-            body=(
-                f"Korisnik {comment.author_name} "
-                f"je ostavio komentar "
-                f"na vašoj lokaciji "
-                f"„{location['location_name']}“.\n\n"
-                f"{comment.title}\n{comment.text}"
-            ),
+        comment = Comment(
+            user_id=user_id,
+            location_id=location_id,
+            image_url=image_url,
+            **data,
         )
 
-        logger.info(
-            "Email posao %s za komentar %s",
-            job_id,
-            comment.id,
-        )
+        db.session.add(comment)
+        db.session.flush()
 
-    except EmailSubmissionError:
-        logger.exception(
-            "Slanje imejla nije pokrenuto "
-            "za komentar %s",
-            comment.id,
-        )
+        _with_author_name(comment)
+
+        _queue_comment_email(comment, location)
+
+        db.session.commit()
+
+    except Exception:
+        db.session.rollback()
+        raise
 
     return comment
 

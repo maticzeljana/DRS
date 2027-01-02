@@ -13,6 +13,8 @@ from backend.domain import UserRole
 from backend.infra.persistence.models import User
 from backend.infra.websocket import emit_to_admins, emit_to_room, emit_to_user
 from backend.infra.websocket import security
+from backend.infra.redis import RedisError, token_blocklist
+from backend.infra.security import auth as auth_module
 
 
 @pytest.fixture
@@ -162,3 +164,185 @@ def test_disconnect_removes_socket_from_room(connect, app):
     assert len(list(socketio.server.manager.get_participants("/", "admins"))) == 1
     admin.disconnect()
     assert list(socketio.server.manager.get_participants("/", "admins")) == []
+
+
+@pytest.fixture
+def logout_socket_environment(users, monkeypatch):
+    """Use the same users and token blocklist for HTTP and WebSocket."""
+
+    monkeypatch.setattr(
+        auth_module,
+        "db",
+        websocket.db,
+    )
+
+    monkeypatch.setattr(
+        websocket,
+        "is_token_blacklisted",
+        security.is_token_blacklisted,
+    )
+
+
+def logout_with_token(client, access_token):
+    return client.post(
+        "/api/auth/logout",
+        headers={
+            "Authorization": f"Bearer {access_token}",
+        },
+    )
+
+
+def test_logout_disconnects_active_socket(
+    app,
+    client,
+    connect,
+    logout_socket_environment,
+):
+    access_token = token(app)
+
+    connection = connect({"token": access_token})
+
+    assert connection.is_connected()
+
+    response = logout_with_token(client, access_token)
+
+    assert response.status_code == 200
+    assert not connection.is_connected()
+
+
+def test_logout_disconnects_all_sockets_using_same_token(
+    app,
+    client,
+    connect,
+    logout_socket_environment,
+):
+    access_token = token(app)
+
+    first_tab = connect({"token": access_token})
+    second_tab = connect({"token": access_token})
+    third_tab = connect({"token": access_token})
+
+    assert first_tab.is_connected()
+    assert second_tab.is_connected()
+    assert third_tab.is_connected()
+
+    response = logout_with_token(client, access_token)
+
+    assert response.status_code == 200
+    assert not first_tab.is_connected()
+    assert not second_tab.is_connected()
+    assert not third_tab.is_connected()
+
+
+def test_logout_keeps_other_token_of_same_user_connected(
+    app,
+    client,
+    connect,
+    logout_socket_environment,
+):
+    first_token = token(app, user_id=1)
+    second_token = token(app, user_id=1)
+
+    desktop = connect({"token": first_token})
+    phone = connect({"token": second_token})
+
+    assert desktop.is_connected()
+    assert phone.is_connected()
+
+    response = logout_with_token(client, first_token)
+
+    assert response.status_code == 200
+    assert not desktop.is_connected()
+    assert phone.is_connected()
+
+    emit_to_user(1, "new_catch", {"catch_id": 42})
+
+    events = phone.get_received()
+
+    assert len(events) == 1
+    assert events[0]["name"] == "new_catch"
+    assert events[0]["args"] == [{"catch_id": 42}]
+
+
+def test_logout_keeps_other_users_connected(
+    app,
+    client,
+    connect,
+    logout_socket_environment,
+):
+    angler_token = token(app, user_id=1)
+    author_token = token(app, user_id=2)
+    admin_token = token(app, user_id=3)
+
+    angler = connect({"token": angler_token})
+    author = connect({"token": author_token})
+    admin = connect({"token": admin_token})
+
+    assert angler.is_connected()
+    assert author.is_connected()
+    assert admin.is_connected()
+
+    response = logout_with_token(client, angler_token)
+
+    assert response.status_code == 200
+    assert not angler.is_connected()
+    assert author.is_connected()
+    assert admin.is_connected()
+
+    emit_to_admins("role_request:new", {"id": 42})
+
+    events = admin.get_received()
+
+    assert len(events) == 1
+    assert events[0]["name"] == "role_request:new"
+    assert author.get_received() == []
+
+
+def test_logout_prevents_reconnection_with_revoked_token(
+    app,
+    client,
+    connect,
+    logout_socket_environment,
+):
+    access_token = token(app)
+
+    connection = connect({"token": access_token})
+
+    assert connection.is_connected()
+
+    response = logout_with_token(client, access_token)
+
+    assert response.status_code == 200
+    assert not connection.is_connected()
+
+    reconnect = connect({"token": access_token})
+
+    assert not reconnect.is_connected()
+
+
+def test_failed_logout_keeps_socket_connected(
+    app,
+    client,
+    connect,
+    logout_socket_environment,
+    monkeypatch,
+):
+    access_token = token(app)
+
+    connection = connect({"token": access_token})
+
+    assert connection.is_connected()
+
+    def failing_revoke(jti, expires_at):
+        raise RedisError("Redis unavailable")
+
+    monkeypatch.setattr(
+        token_blocklist,
+        "revoke",
+        failing_revoke,
+    )
+
+    response = logout_with_token(client, access_token)
+
+    assert response.status_code == 503
+    assert connection.is_connected()
