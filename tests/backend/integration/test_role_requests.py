@@ -25,6 +25,11 @@ from backend.infra.persistence.models.role_request_email import (
 )
 from backend.worker import role_request_email_worker
 
+from backend.domain import Difficulty
+from backend.infra.persistence.models.location import Location
+from backend.infra.persistence.models.comment import Comment
+from backend.services import comment_service
+
 URL = "/api/role-requests"
 MY_URL = f"{URL}/me"
 
@@ -1285,3 +1290,478 @@ def test_role_decision_does_not_notify_when_commit_fails(
         assert RoleRequestEmail.query.filter_by(
             role_request_id=request_id,
         ).count() == 0
+
+# ---------------------------------------------------------------------------
+# Comment email outbox
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture
+def comment_location(app):
+    """Create a location owned by the existing test author."""
+
+    with app.app_context():
+        location = Location(
+            author_id=2,
+            name="Srebrno jezero",
+            latitude=45.25,
+            longitude=19.83,
+            water_type="river",
+            target_fish=["Šaran"],
+            season="summer",
+            time_of_day="morning",
+            duration="2h",
+            difficulty=next(iter(Difficulty)).value,
+            anglers_count=2,
+            equipment="Štap",
+            technique="Plovak",
+            tags=[],
+        )
+
+        db.session.add(location)
+        db.session.commit()
+
+        return location.id
+
+
+def create_comment_notification(location_id):
+    """Create a comment and return its persisted outbox notification."""
+
+    comment = comment_service.create(
+        user_id=1,
+        location_id=location_id,
+        data={
+            "title": "Odlična lokacija",
+            "text": "Danas sam ovde ulovio šarana.",
+        },
+    )
+
+    notification = RoleRequestEmail.query.filter_by(
+        comment_id=comment.id,
+    ).one()
+
+    return comment, notification
+
+
+def make_comment_email_due(notification):
+    """Make a pending notification immediately eligible for retry."""
+
+    notification.next_attempt_at = (
+        datetime.now(timezone.utc) - timedelta(seconds=1)
+    )
+
+    db.session.commit()
+
+
+def test_comment_email_creates_pending_notification(
+    app,
+    comment_location,
+):
+    with app.app_context():
+        comment, notification = create_comment_notification(
+            comment_location
+        )
+
+        assert notification.comment_id == comment.id
+        assert notification.role_request_id is None
+        assert notification.recipient == "user2@example.com"
+
+        assert notification.status == "pending"
+        assert notification.attempts == 0
+        assert notification.last_error is None
+        assert notification.sent_at is None
+        assert notification.next_attempt_at is not None
+
+        assert "Srebrno jezero" in notification.subject
+        assert "Test User" in notification.body
+        assert "Odlična lokacija" in notification.body
+        assert "Danas sam ovde ulovio šarana." in notification.body
+
+        assert RoleRequestEmail.query.filter_by(
+            comment_id=comment.id,
+        ).count() == 1
+
+
+def test_comment_email_worker_sends_notification(
+    app,
+    comment_location,
+    monkeypatch,
+):
+    smtp_sender = MagicMock()
+
+    monkeypatch.setattr(
+        role_request_email_worker,
+        "send_email_worker",
+        smtp_sender,
+    )
+
+    with app.app_context():
+        _, notification = create_comment_notification(
+            comment_location
+        )
+
+        assert role_request_email_worker.process_next_email() is True
+
+        db.session.refresh(notification)
+
+        assert notification.status == "sent"
+        assert notification.attempts == 1
+        assert notification.sent_at is not None
+        assert notification.last_error is None
+
+        smtp_sender.assert_called_once_with(
+            to=notification.recipient,
+            subject=notification.subject,
+            body=notification.body,
+        )
+
+        assert role_request_email_worker.process_next_email() is False
+        assert smtp_sender.call_count == 1
+
+
+def test_comment_email_failure_schedules_retry(
+    app,
+    comment_location,
+    monkeypatch,
+):
+    smtp_sender = MagicMock(
+        side_effect=ConnectionError("SMTP unavailable"),
+    )
+
+    monkeypatch.setattr(
+        role_request_email_worker,
+        "send_email_worker",
+        smtp_sender,
+    )
+
+    with app.app_context():
+        _, notification = create_comment_notification(
+            comment_location
+        )
+
+        before = datetime.now(timezone.utc)
+
+        assert role_request_email_worker.process_next_email() is True
+
+        db.session.refresh(notification)
+
+        assert notification.status == "pending"
+        assert notification.attempts == 1
+        assert notification.last_error == "ConnectionError"
+        assert notification.sent_at is None
+
+        assert notification.next_attempt_at >= (
+            before + timedelta(seconds=60)
+        )
+
+        smtp_sender.assert_called_once()
+
+
+def test_comment_email_retry_succeeds_after_smtp_recovery(
+    app,
+    comment_location,
+    monkeypatch,
+):
+    smtp_sender = MagicMock(
+        side_effect=[
+            ConnectionError("SMTP unavailable"),
+            None,
+        ],
+    )
+
+    monkeypatch.setattr(
+        role_request_email_worker,
+        "send_email_worker",
+        smtp_sender,
+    )
+
+    with app.app_context():
+        _, notification = create_comment_notification(
+            comment_location
+        )
+
+        # First attempt fails.
+        assert role_request_email_worker.process_next_email() is True
+
+        db.session.refresh(notification)
+
+        assert notification.status == "pending"
+        assert notification.attempts == 1
+        assert notification.last_error == "ConnectionError"
+
+        # Simulate expiration of the retry delay.
+        make_comment_email_due(notification)
+
+        # SMTP is available again.
+        assert role_request_email_worker.process_next_email() is True
+
+        db.session.refresh(notification)
+
+        assert notification.status == "sent"
+        assert notification.attempts == 2
+        assert notification.last_error is None
+        assert notification.sent_at is not None
+        assert smtp_sender.call_count == 2
+
+        # A sent notification must not be processed again.
+        assert role_request_email_worker.process_next_email() is False
+        assert smtp_sender.call_count == 2
+
+
+def test_comment_email_fails_after_five_attempts(
+    app,
+    comment_location,
+    monkeypatch,
+):
+    smtp_sender = MagicMock(
+        side_effect=ConnectionError("SMTP unavailable"),
+    )
+
+    monkeypatch.setattr(
+        role_request_email_worker,
+        "send_email_worker",
+        smtp_sender,
+    )
+
+    with app.app_context():
+        _, notification = create_comment_notification(
+            comment_location
+        )
+
+        for attempt in range(1, 6):
+            make_comment_email_due(notification)
+
+            before = datetime.now(timezone.utc)
+
+            assert role_request_email_worker.process_next_email() is True
+
+            db.session.refresh(notification)
+
+            assert notification.attempts == attempt
+            assert notification.last_error == "ConnectionError"
+            assert notification.sent_at is None
+
+            if attempt < 5:
+                expected_delay = 60 * (2 ** (attempt - 1))
+
+                assert notification.status == "pending"
+                assert notification.next_attempt_at >= (
+                    before + timedelta(seconds=expected_delay)
+                )
+
+        assert notification.status == "failed"
+        assert notification.attempts == 5
+        assert smtp_sender.call_count == 5
+
+        assert role_request_email_worker.process_next_email() is False
+        assert smtp_sender.call_count == 5
+
+
+def test_comment_email_worker_skips_future_retry(
+    app,
+    comment_location,
+    monkeypatch,
+):
+    smtp_sender = MagicMock()
+
+    monkeypatch.setattr(
+        role_request_email_worker,
+        "send_email_worker",
+        smtp_sender,
+    )
+
+    with app.app_context():
+        _, notification = create_comment_notification(
+            comment_location
+        )
+
+        notification.next_attempt_at = (
+            datetime.now(timezone.utc) + timedelta(hours=1)
+        )
+
+        db.session.commit()
+
+        assert role_request_email_worker.process_next_email() is False
+
+        db.session.refresh(notification)
+
+        assert notification.status == "pending"
+        assert notification.attempts == 0
+        assert notification.sent_at is None
+
+        smtp_sender.assert_not_called()
+
+
+def test_comment_email_is_deleted_with_comment(
+    app,
+    comment_location,
+):
+    with app.app_context():
+        comment, notification = create_comment_notification(
+            comment_location
+        )
+
+        comment_id = comment.id
+        notification_id = notification.id
+
+        comment_service.delete(
+            comment_id=comment_id,
+            user_id=1,
+        )
+
+        db.session.remove()
+
+        assert db.session.get(Comment, comment_id) is None
+
+        assert db.session.get(
+            RoleRequestEmail,
+            notification_id,
+        ) is None
+
+
+def test_comment_email_creation_failure_rolls_back_comment(
+    app,
+    comment_location,
+    monkeypatch,
+):
+    queue_email = MagicMock(
+        side_effect=RuntimeError("Outbox creation failed"),
+    )
+
+    monkeypatch.setattr(
+        comment_service,
+        "_queue_comment_email",
+        queue_email,
+    )
+
+    with app.app_context():
+        with pytest.raises(
+            RuntimeError,
+            match="Outbox creation failed",
+        ):
+            comment_service.create(
+                user_id=1,
+                location_id=comment_location,
+                data={
+                    "title": "Test komentar",
+                    "text": "Ovaj komentar ne sme ostati u bazi.",
+                },
+            )
+
+        queue_email.assert_called_once()
+
+        db.session.remove()
+
+        assert Comment.query.filter_by(
+            location_id=comment_location,
+        ).count() == 0
+
+        assert RoleRequestEmail.query.filter(
+            RoleRequestEmail.comment_id.isnot(None)
+        ).count() == 0
+
+
+def test_email_constraint_rejects_missing_source(app):
+    with app.app_context():
+        notification = RoleRequestEmail(
+            role_request_id=None,
+            comment_id=None,
+            recipient="test@example.com",
+            subject="Test notification",
+            body="Notification without a source.",
+        )
+
+        db.session.add(notification)
+
+        with pytest.raises(IntegrityError) as exc_info:
+            db.session.commit()
+
+        db.session.rollback()
+
+        assert (
+            exc_info.value.orig.diag.constraint_name
+            == "ck_role_request_emails_single_source"
+        )
+
+        assert RoleRequestEmail.query.count() == 0
+
+
+def test_email_constraint_rejects_multiple_sources(
+    app,
+    client,
+    comment_location,
+):
+    request_id = create_pending_request(client, app)
+
+    with app.app_context():
+        comment = Comment(
+            user_id=1,
+            location_id=comment_location,
+            title="Test komentar",
+            text="Testiranje ogranicenja baze.",
+        )
+
+        db.session.add(comment)
+        db.session.commit()
+
+        notification = RoleRequestEmail(
+            role_request_id=request_id,
+            comment_id=comment.id,
+            recipient="test@example.com",
+            subject="Test notification",
+            body="Notification with multiple sources.",
+        )
+
+        db.session.add(notification)
+
+        with pytest.raises(IntegrityError) as exc_info:
+            db.session.commit()
+
+        db.session.rollback()
+
+        assert (
+            exc_info.value.orig.diag.constraint_name
+            == "ck_role_request_emails_single_source"
+        )
+
+        assert RoleRequestEmail.query.count() == 0
+
+
+def test_email_constraint_rejects_duplicate_comment_notification(
+    app,
+    comment_location,
+):
+    with app.app_context():
+        comment, notification = create_comment_notification(
+            comment_location
+        )
+
+        comment_id = comment.id
+        notification_id = notification.id
+
+        duplicate = RoleRequestEmail(
+            role_request_id=None,
+            comment_id=comment_id,
+            recipient="test@example.com",
+            subject="Duplicate notification",
+            body="Duplicate email for the same comment.",
+        )
+
+        db.session.add(duplicate)
+
+        with pytest.raises(IntegrityError) as exc_info:
+            db.session.commit()
+
+        db.session.rollback()
+
+        assert (
+            exc_info.value.orig.diag.constraint_name
+            == "uq_role_request_emails_comment_id"
+        )
+
+        remaining = RoleRequestEmail.query.filter_by(
+            comment_id=comment_id,
+        ).all()
+
+        assert len(remaining) == 1
+        assert remaining[0].id == notification_id

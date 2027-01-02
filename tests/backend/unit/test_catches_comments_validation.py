@@ -16,6 +16,10 @@ from backend.api.comments.schemas import CommentInSchema
 from backend.services import catch_service, comment_service
 from backend.services.ids import MAX_DB_ID, is_db_id
 
+from backend.infra.persistence.models.role_request_email import (
+    RoleRequestEmail,
+)
+
 HUGE = 99_999_999_999
 CATCH = {"species": "šaran", "weight_kg": 4.2, "length_cm": 60, "caught_on": "2026-11-01"}
 
@@ -92,31 +96,70 @@ def test_whitespace_comment_is_400_and_sends_no_email(client, auth, monkeypatch)
     create.assert_not_called()  # nema upisa, pa ni imejla autoru
 
 
-def test_author_comment_on_own_location_sends_email(monkeypatch):
+def test_author_comment_on_own_location_queues_email(monkeypatch):
     location = {
         "location_name": "Srebrno jezero",
         "author_id": 7,
         "author_email": "author@example.com",
     }
-    monkeypatch.setattr(comment_service, "_location_with_author", lambda _: location)
-    monkeypatch.setattr(comment_service, "_with_author_name", lambda comment: setattr(comment, "author_name", "Autor Lokacije") or comment)
-    monkeypatch.setattr(comment_service.db.session, "add", MagicMock())
-    monkeypatch.setattr(comment_service.db.session, "commit", MagicMock())
-    send_email = MagicMock(return_value="job-1")
-    monkeypatch.setattr(comment_service, "send_email", send_email)
+
+    monkeypatch.setattr(
+        comment_service,
+        "_location_with_author",
+        lambda _: location,
+    )
+
+    def set_author_name(comment):
+        comment.author_name = "Autor Lokacije"
+        return comment
+
+    monkeypatch.setattr(
+        comment_service,
+        "_with_author_name",
+        set_author_name,
+    )
+
+    add = MagicMock()
+    commit = MagicMock()
+
+    def assign_comment_id():
+        comment = add.call_args_list[0].args[0]
+        comment.id = 42
+
+    flush = MagicMock(side_effect=assign_comment_id)
+
+    monkeypatch.setattr(comment_service.db.session, "add", add)
+    monkeypatch.setattr(comment_service.db.session, "flush", flush)
+    monkeypatch.setattr(comment_service.db.session, "commit", commit)
 
     comment = comment_service.create(
         user_id=7,
         location_id=1,
-        data={"title": "Moja lokacija", "text": "Dodao sam novi komentar."},
+        data={
+            "title": "Moja lokacija",
+            "text": "Dodao sam novi komentar.",
+        },
     )
 
     assert comment.user_id == 7
-    send_email.assert_called_once()
-    assert send_email.call_args.kwargs["to"] == "author@example.com"
-    assert "Autor Lokacije" in send_email.call_args.kwargs["body"]
-    assert "Dodao sam novi komentar." in send_email.call_args.kwargs["body"]
+    assert comment.id == 42
 
+    assert add.call_count == 2
+    assert add.call_args_list[0].args[0] is comment
+
+    notification = add.call_args_list[1].args[0]
+
+    assert isinstance(notification, RoleRequestEmail)
+    assert notification.comment_id == 42
+    assert notification.role_request_id is None
+    assert notification.recipient == "author@example.com"
+    assert "Srebrno jezero" in notification.subject
+    assert "Autor Lokacije" in notification.body
+    assert "Moja lokacija" in notification.body
+    assert "Dodao sam novi komentar." in notification.body
+
+    flush.assert_called_once()
+    commit.assert_called_once()
 
 # --- datum ulova ------------------------------------------------------------
 
